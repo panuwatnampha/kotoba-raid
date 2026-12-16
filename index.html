@@ -104,4 +104,756 @@
         <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold" title="จำนวนบอสที่ปราบแล้ว">
           <span>🏆</span><span id="defeatedCount">0</span>
         </div>
-        <button id="muteBtn" class="w-8 h-8 rounded-xl bg-
+        <button id="muteBtn" class="w-8 h-8 rounded-xl bg-slate-800/90 border border-slate-700/80 flex items-center justify-center text-sm hover:bg-slate-700 transition" title="เปิด/ปิดเสียง">
+          <span id="muteIcon">🔊</span>
+        </button>
+        <button id="openImportBtn" class="px-2.5 py-1.5 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm transition">
+          + ศัพท์
+        </button>
+      </div>
+    </header>
+
+    <!-- BOSS HUD -->
+    <section id="bossHud" class="relative rounded-2xl bg-slate-900/90 border border-slate-800 p-3 mb-2.5 shadow-lg overflow-hidden">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div id="bossEmoji" class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-3xl shadow-inner">👹</div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="bossLvBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">BOSS Lv.1</span>
+              <span id="bossName" class="text-sm font-bold text-white">ยักษ์โอนิแห่ง N2</span>
+            </div>
+            <div class="text-[11px] text-rose-300 font-semibold mt-0.5">
+              HP: <span id="bossHpText">200 / 200</span>
+            </div>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-[10px] text-slate-400">เลือดของคุณ</div>
+          <div class="text-xs font-bold text-emerald-400" id="playerHpText">❤️ 100/100</div>
+        </div>
+      </div>
+
+      <!-- Boss HP Bar -->
+      <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mt-2.5 border border-slate-700/60">
+        <div id="bossHpBar" class="h-full bg-gradient-to-r from-rose-600 to-amber-500 transition-all duration-300" style="width: 100%"></div>
+      </div>
+
+      <!-- Player HP Bar -->
+      <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1.5">
+        <div id="playerHpBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
+      </div>
+    </section>
+
+    <!-- Category Pills & Display Mode Toggle -->
+    <section class="flex flex-col gap-2 mb-2.5">
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="categoryPills">
+        <button data-cat="all" class="cat-pill shrink-0 px-3 py-1 rounded-full text-xs font-bold transition bg-rose-600 text-white shadow-sm">ทั้งหมด</button>
+        <button data-cat="vocab" class="cat-pill shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-slate-800/90 text-slate-300 border border-slate-700/80">คำศัพท์</button>
+        <button data-cat="verb" class="cat-pill shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-slate-800/90 text-slate-300 border border-slate-700/80">กิริยา</button>
+        <button data-cat="grammar" class="cat-pill shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-slate-800/90 text-slate-300 border border-slate-700/80">ไวยากรณ์</button>
+        <button data-cat="hard" class="cat-pill shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-slate-800/90 text-rose-300 border border-rose-500/40">🔥 คำยาก</button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <div class="inline-flex items-center bg-slate-900/90 border border-slate-800 p-0.5 rounded-xl text-[11px] font-semibold">
+          <button id="modeKanjiOnly" class="px-2.5 py-1 rounded-lg transition bg-indigo-600 text-white shadow-sm">คันจิเท่านั้น</button>
+          <button id="modeKanjiReading" class="px-2.5 py-1 rounded-lg transition text-slate-400">คันจิ + คำอ่าน</button>
+        </div>
+        <div class="text-[11px] text-slate-400 font-medium">
+          XP: <span id="xpCountText" class="text-indigo-300 font-bold">0</span> &nbsp;|&nbsp; คำยาก: <span id="hardCountText" class="text-rose-400 font-bold">0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- FLASHCARD STAGE -->
+    <main class="relative flex-1 min-h-[300px] flex items-center justify-center my-1">
+      <div id="emptyState" class="hidden text-center p-6 rounded-3xl bg-slate-900/80 border border-slate-800 w-full">
+        <div class="text-4xl mb-2">✨</div>
+        <p class="text-sm font-bold text-white">ไม่มีคำศัพท์ในหมวดนี้</p>
+        <p class="text-xs text-slate-400 mt-1">ลองสลับไปหมวด "ทั้งหมด" หรือเพิ่มคำศัพท์ใหม่</p>
+      </div>
+
+      <div id="cardWrapper" class="relative w-full h-[320px] perspective-1000 touch-none cursor-grab active:cursor-grabbing">
+        <!-- Swipe Badges -->
+        <div id="badgeRight" class="pointer-events-none opacity-0 transition-opacity absolute top-5 left-5 z-30 px-3 py-1 rounded-xl border-2 border-emerald-400 bg-emerald-500/20 text-emerald-300 font-black text-sm -rotate-12">
+          ⚔️ โจมตี! (จำได้)
+        </div>
+        <div id="badgeLeft" class="pointer-events-none opacity-0 transition-opacity absolute top-5 right-5 z-30 px-3 py-1 rounded-xl border-2 border-rose-400 bg-rose-500/20 text-rose-300 font-black text-sm rotate-12">
+          🛡️ ทวนใหม่ (ลืม)
+        </div>
+
+        <div id="cardInner" class="card-inner">
+          <!-- FRONT -->
+          <div class="card-face rounded-3xl bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 shadow-2xl p-6 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span id="cardLevel" class="px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 text-[11px] font-bold border border-indigo-500/30">N2</span>
+                <span id="cardCategory" class="px-2 py-0.5 rounded-lg bg-slate-700/70 text-slate-300 text-[11px] font-medium">คำศัพท์ทั่วไป</span>
+                <span id="cardHardBadge" class="hidden px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 text-[11px] font-bold border border-rose-500/40">🔥 คำยาก</span>
+              </div>
+              <button id="speakFrontBtn" class="w-9 h-9 rounded-full bg-slate-700/70 hover:bg-slate-600 flex items-center justify-center text-base transition" title="ฟังเสียง">🔊</button>
+            </div>
+
+            <div class="text-center my-auto px-2">
+              <div id="cardKanji" class="jp-font text-4xl sm:text-5xl font-black text-white tracking-wide leading-snug break-words">傾向</div>
+              <div id="cardReadingFront" class="jp-font text-lg text-amber-300 font-medium mt-2 hidden">けいこう</div>
+            </div>
+
+            <div class="text-center text-[11px] text-slate-400">
+              แตะการ์ดเพื่อพลิกดูเฉลย &bull; ปัดซ้ายทวน / ปัดขวาตีบอส
+            </div>
+          </div>
+
+          <!-- BACK -->
+          <div class="card-face card-back rounded-3xl bg-gradient-to-br from-indigo-950 to-slate-900 border border-indigo-500/40 shadow-2xl p-6 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-indigo-300">เฉลย & ตัวอย่างประโยค</span>
+              <button id="speakBackBtn" class="w-9 h-9 rounded-full bg-indigo-500/20 hover:bg-indigo-500/30 flex items-center justify-center text-base transition" title="ฟังเสียง">🔊</button>
+            </div>
+
+            <div class="text-center my-auto">
+              <div id="cardKanjiBack" class="jp-font text-2xl font-bold text-slate-300">傾向</div>
+              <div id="cardReadingBack" class="jp-font text-xl font-bold text-amber-300 mt-1">けいこう</div>
+              <div id="cardMeaning" class="text-xl font-bold text-white mt-3 leading-snug">แนวโน้ม, ทิศทาง</div>
+
+              <div class="mt-4 p-3 rounded-2xl bg-slate-950/60 border border-slate-800 text-left">
+                <p id="cardExample" class="jp-font text-xs text-slate-200 leading-relaxed"></p>
+                <p id="cardExampleThai" class="text-[11px] text-slate-400 mt-1 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <div class="text-center text-[11px] text-indigo-300/70">แตะอีกครั้งเพื่อพลิกกลับ</div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ACTION BUTTONS -->
+    <footer class="grid grid-cols-2 gap-3 mt-3">
+      <button id="btnSwipeLeft" class="py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-rose-500/40 text-rose-300 font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg">
+        <span>❌</span><span>ยังไม่แม่น (ทวน)</span>
+      </button>
+      <button id="btnSwipeRight" class="py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg">
+        <span>⚔️</span><span>จำได้! (ตีบอส)</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- SURPRISE COUNTER MODAL (กับดักจับโกหก) -->
+  <div id="counterModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-slate-900 border-2 border-amber-500/70 p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-black">⚠️ บอสจับโกหก!</span>
+        <span id="counterTimerText" class="text-sm font-black text-rose-400">5.0s</span>
+      </div>
+      <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-4">
+        <div id="counterTimerBar" class="h-full bg-amber-400 transition-all duration-100" style="width: 100%"></div>
+      </div>
+
+      <p class="text-xs text-slate-400 text-center">คำนี้แปลว่าอะไร? ตอบถูกติดคริ! ตอบผิดโดนสวน!</p>
+      <div id="counterQuestion" class="jp-font text-3xl font-black text-white text-center my-3"></div>
+
+      <div id="counterChoices" class="flex flex-col gap-2 mt-3"></div>
+    </div>
+  </div>
+
+  <!-- IMPORT JSON MODAL -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold text-white">📥 เพิ่มคำศัพท์ชุดใหม่ (JSON)</h2>
+        <button id="closeImportBtn" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-2">วางโค้ด JSON ที่ได้จากแชทลงในช่องด้านล่าง แล้วกดปุ่มนำเข้าได้เลยครับ</p>
+      <textarea id="importTextarea" rows="7" class="w-full rounded-2xl bg-slate-950 border border-slate-700 p-3 text-xs text-slate-200 font-mono focus:outline-none focus:border-indigo-500" placeholder='[ { "kanji": "...", "reading": "...", "meaning": "..." } ]'></textarea>
+      <div class="flex justify-end gap-2 mt-3">
+        <button id="cancelImportBtn" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold">ยกเลิก</button>
+        <button id="confirmImportBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">นำเข้าคำศัพท์</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="pointer-events-none opacity-0 transition-all duration-300 fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold shadow-xl bg-slate-800 text-white border border-slate-700 whitespace-nowrap"></div>
+
+  <!-- APPLICATION SCRIPT -->
+  <script>
+    /*************************************************************************
+     * 1. BOSS ROSTER & STARTER DECK (Set 1: 20 JLPT N2/N3 Exam Words)
+     *************************************************************************/
+    const BOSS_ROSTER = [
+      { name: 'ยักษ์โอนิแห่ง N2', emoji: '👹', maxHp: 200 },
+      { name: 'มังกรคันจิพิโรธ', emoji: '🐉', maxHp: 300 },
+      { name: 'ซามูไรไวยากรณ์', emoji: '👺', maxHp: 400 },
+      { name: 'เทพเจ้าแห่งคำศัพท์', emoji: '⚡', maxHp: 500 }
+    ];
+
+    const STARTER_DECK = [
+      // 8 Vocab
+      { id: 's1_v1', kanji: '傾向', reading: 'けいこう', meaning: 'แนวโน้ม, ทิศทาง', category: 'vocab', level: 'N2', example: '最近はスマホで買い物をする傾向がある。', exampleThai: 'ช่วงนี้มีแนวโน้มที่จะซื้อของผ่านสมาร์ทโฟน', mastery: 0, missCount: 0 },
+      { id: 's1_v2', kanji: '把握', reading: 'はあく', meaning: 'การเข้าใจอย่างถ่องแท้, การกุมสถานการณ์', category: 'vocab', level: 'N2', example: 'まずは現在の状況を正確に把握する必要がある。', exampleThai: 'ก่อนอื่นจำเป็นต้องเข้าใจสถานการณ์ปัจจุบันให้แม่นยำ', mastery: 0, missCount: 0 },
+      { id: 's1_v3', kanji: '普及', reading: 'ふきゅう', meaning: 'การแพร่หลาย', category: 'vocab', level: 'N2', example: '電気自動車が世界中で急速に普及している。', exampleThai: 'รถยนต์ไฟฟ้ากำลังแพร่หลายอย่างรวดเร็วทั่วโลก', mastery: 0, missCount: 0 },
+      { id: 's1_v4', kanji: '徹底', reading: 'てってい', meaning: 'การทำอย่างถึงที่สุด, เข้มงวดจริงจัง', category: 'vocab', level: 'N2', example: '工場の安全管理を徹底する。', exampleThai: 'เข้มงวดเรื่องการจัดการความปลอดภัยในโรงงานอย่างจริงจัง', mastery: 0, missCount: 0 },
+      { id: 's1_v5', kanji: '妥協', reading: 'だきょう', meaning: 'การประนีประนอม, การยอมลดหย่อน', category: 'vocab', level: 'N2', example: '品質に関しては一切妥協しない。', exampleThai: 'เรื่องคุณภาพจะไม่ประนีประนอมโดยเด็ดขาด', mastery: 0, missCount: 0 },
+      { id: 's1_v6', kanji: '矛盾', reading: 'むじゅん', meaning: 'ความขัดแย้งกันเอง', category: 'vocab', level: 'N2', example: '彼の言っていることと行動には矛盾がある。', exampleThai: 'สิ่งที่เขาพูดกับการกระทำมีความขัดแย้งกัน', mastery: 0, missCount: 0 },
+      { id: 's1_v7', kanji: '範囲', reading: 'はんい', meaning: 'ขอบเขต', category: 'vocab', level: 'N2', example: '試験の範囲が広くて覚えるのが大変だ。', exampleThai: 'ขอบเขตการสอบกว้างมากจนจำลำบาก', mastery: 0, missCount: 0 },
+      { id: 's1_v8', kanji: '影響', reading: 'えいきょう', meaning: 'อิทธิพล, ผลกระทบ', category: 'vocab', level: 'N3', example: '台風の影響で電車が遅れている。', exampleThai: 'รถไฟล่าช้าจากผลกระทบของพายุไต้ฝุ่น', mastery: 0, missCount: 0 },
+
+      // 7 Verbs
+      { id: 's1_vb1', kanji: '省く', reading: 'はぶく', meaning: 'ตัดออก, ละเว้น, ประหยัด(เวลา/ขั้นตอน)', category: 'verb', level: 'N2', example: '無駄な手間を省いて効率を上げる。', exampleThai: 'ตัดขั้นตอนที่ไม่จำเป็นออกเพื่อเพิ่มประสิทธิภาพ', mastery: 0, missCount: 0 },
+      { id: 's1_vb2', kanji: '補う', reading: 'おぎなう', meaning: 'ชดเชย, เติมเต็มส่วนที่ขาด', category: 'verb', level: 'N2', example: '不足している栄養をサプリメントで補う。', exampleThai: 'เติมเต็มสารอาหารที่ขาดด้วยอาหารเสริม', mastery: 0, missCount: 0 },
+      { id: 's1_vb3', kanji: '担う', reading: 'になう', meaning: 'แบกรับ (หน้าที่/ความรับผิดชอบ)', category: 'verb', level: 'N2', example: '次世代を担う若い人材を育てる。', exampleThai: 'สร้างบุคลากรรุ่นใหม่ที่จะมาแบกรับอนาคต', mastery: 0, missCount: 0 },
+      { id: 's1_vb4', kanji: '伴う', reading: 'ともなう', meaning: 'มาพร้อมกับ, ควบคู่ไปกับ', category: 'verb', level: 'N2', example: '新しい事業にはリスクが伴う。', exampleThai: 'ธุรกิจใหม่ย่อมมาพร้อมกับความเสี่ยง', mastery: 0, missCount: 0 },
+      { id: 's1_vb5', kanji: '劣る', reading: 'おとる', meaning: 'ด้อยกว่า', category: 'verb', level: 'N2', example: 'この製品は値段が安いが、性能は他社に劣らない。', exampleThai: 'สินค้านี้ราคาถูก แต่ประสิทธิภาพไม่ด้อยกว่าบริษัทอื่น', mastery: 0, missCount: 0 },
+      { id: 's1_vb6', kanji: '費やす', reading: 'ついやす', meaning: 'ใช้จ่าย, ทุ่มเท (เวลา/เงิน)', category: 'verb', level: 'N2', example: 'このプロジェクトの完成に3年を費やした。', exampleThai: 'ทุ่มเทเวลา 3 ปีเพื่อทำโปรเจกต์นี้ให้สำเร็จ', mastery: 0, missCount: 0 },
+      { id: 's1_vb7', kanji: '妨げる', reading: 'さまたげる', meaning: 'ขัดขวาง, รบกวน', category: 'verb', level: 'N2', example: '騒音が仕事の集中を妨げる。', exampleThai: 'เสียงรบกวนขัดขวางสมาธิในการทำงาน', mastery: 0, missCount: 0 },
+
+      // 5 Grammar
+      { id: 's1_g1', kanji: '～に伴って', reading: '～にともなって', meaning: 'ควบคู่ไปกับ..., เมื่อ...ก็...ตามไปด้วย', category: 'grammar', level: 'N2', example: '人口の減少に伴って、働き手が不足している。', exampleThai: 'ควบคู่ไปกับการลดลงของประชากร แรงงานก็ขาดแคลนไปด้วย', mastery: 0, missCount: 0 },
+      { id: 's1_g2', kanji: '～にかけては', reading: '～にかけては', meaning: 'ถ้าเป็นเรื่อง...ล่ะก็ (เก่งไม่แพ้ใคร)', category: 'grammar', level: 'N2', example: '料理の腕にかけては、彼に勝てる人はいない。', exampleThai: 'ถ้าเป็นเรื่องฝีมือทำอาหารล่ะก็ ไม่มีใครชนะเขาได้', mastery: 0, missCount: 0 },
+      { id: 's1_g3', kanji: '～をきっかけに', reading: '～をきっかけに', meaning: 'โดยมี...เป็นจุดเริ่มต้น / แรงบันดาลใจ', category: 'grammar', level: 'N3', example: '日本旅行をきっかけに、日本語の勉強を始めた。', exampleThai: 'เริ่มเรียนภาษาญี่ปุ่นโดยมีทริปเที่ยวญี่ปุ่นเป็นจุดเริ่มต้น', mastery: 0, missCount: 0 },
+      { id: 's1_g4', kanji: '～ざるを得ない', reading: '～ざるをえない', meaning: 'จำเป็นต้อง..., หลีกเลี่ยงไม่ได้ที่จะ...', category: 'grammar', level: 'N2', example: '予算が足りないので、計画を中止せざるを得ない。', exampleThai: 'เพราะงบไม่พอ จึงจำเป็นต้องยกเลิกแผน', mastery: 0, missCount: 0 },
+      { id: 's1_g5', kanji: '～かねない', reading: '～かねない', meaning: 'มีแนวโน้มว่าอาจจะ... (ในทางไม่ดี)', category: 'grammar', level: 'N2', example: 'このまま無理をすると、体を壊しかねない。', exampleThai: 'ถ้าฝืนแบบนี้ต่อไป อาจจะล้มป่วยได้นะ', mastery: 0, missCount: 0 }
+    ];
+
+    const CAT_LABELS = { vocab: 'คำศัพท์ทั่วไป', verb: 'คำกิริยา', grammar: 'ไวยากรณ์' };
+    const STORAGE_KEY = 'kotoba_boss_raid_v3';
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    /*************************************************************************
+     * 2. STATE & PERSISTENCE
+     *************************************************************************/
+    let state = {
+      cards: [],
+      bossLevel: 1,
+      bossHp: 200,
+      bossMaxHp: 200,
+      playerHp: 100,
+      playerMaxHp: 100,
+      xp: 0,
+      playerLevel: 1,
+      streak: 1,
+      defeatedBosses: 0,
+      lastActiveDate: getTodayStr(),
+      displayMode: 'kanjiOnly',
+      category: 'all',
+      muted: false
+    };
+
+    let activeQueue = [];
+    let currentCard = null;
+    let isFlipped = false;
+    let rightSwipeStreakForCounter = 0;
+    let nextCounterTrigger = 2 + Math.floor(Math.random() * 2); // 2 or 3
+    let counterTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {}
+
+      if (!state.cards || state.cards.length === 0) {
+        state.cards = JSON.parse(JSON.stringify(STARTER_DECK));
+      }
+
+      // Check daily streak & boss heal
+      const today = getTodayStr();
+      if (state.lastActiveDate !== today) {
+        const diffDays = Math.round((new Date(today) - new Date(state.lastActiveDate)) / (1000 * 60 * 60 * 24));
+        if (diffDays === 1) {
+          state.streak += 1;
+        } else if (diffDays > 1) {
+          state.streak = 1;
+          const heal = Math.min(state.bossMaxHp - state.bossHp, diffDays * 30);
+          if (heal > 0) {
+            state.bossHp += heal;
+            setTimeout(() => showToast(`😈 หายไป ${diffDays} วัน บอสแอบฮีลเลือด +${heal} HP!`, 'error'), 600);
+          }
+        }
+        state.lastActiveDate = today;
+        saveState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    /*************************************************************************
+     * 3. AUDIO & VISUAL FX
+     *************************************************************************/
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playSfx(type) {
+      if (state.muted) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'hit') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(120, now + 0.12);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+          osc.start(now); osc.stop(now + 0.12);
+        } else if (type === 'crit') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+          osc.start(now); osc.stop(now + 0.2);
+        } else if (type === 'damage') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.linearRampToValueAtTime(80, now + 0.2);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+          osc.start(now); osc.stop(now + 0.22);
+        } else if (type === 'win') {
+          [523, 659, 784, 1046].forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + idx * 0.08);
+            g.gain.setValueAtTime(0.18, now + idx * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.22);
+            o.start(now + idx * 0.08); o.stop(now + idx * 0.08 + 0.22);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function speakJapanese(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/～/g, ''));
+      u.lang = 'ja-JP';
+      u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    }
+
+    function triggerShake(el) {
+      if (!el) return;
+      el.classList.remove('animate-shake');
+      void el.offsetWidth;
+      el.classList.add('animate-shake');
+    }
+
+    function spawnFloatingText(text, colorClass, container) {
+      const span = document.createElement('span');
+      span.className = `float-dmg ${colorClass}`;
+      span.textContent = text;
+      container.appendChild(span);
+      setTimeout(() => span.remove(), 900);
+    }
+
+    let toastTimeout;
+    function showToast(msg, type = 'info') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `pointer-events-none transition-all duration-300 fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold shadow-xl whitespace-nowrap opacity-100 ${
+        type === 'success' ? 'bg-emerald-600 text-white' :
+        type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white border border-slate-700'
+      }`;
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { t.classList.replace('opacity-100', 'opacity-0'); }, 2400);
+    }
+
+    /*************************************************************************
+     * 4. QUEUE & COMBAT ENGINE
+     *************************************************************************/
+    function buildQueue() {
+      const filtered = state.cards.filter(c => {
+        if (state.category === 'all') return true;
+        if (state.category === 'hard') return (c.missCount || 0) >= 2;
+        return c.category === state.category;
+      });
+      filtered.sort((a, b) => {
+        const scoreA = (a.mastery * 2) - (a.missCount * 2) + Math.random() * 1.2;
+        const scoreB = (b.mastery * 2) - (b.missCount * 2) + Math.random() * 1.2;
+        return scoreA - scoreB;
+      });
+      activeQueue = filtered.map(c => c.id);
+    }
+
+    function addXp(amount) {
+      state.xp = (state.xp || 0) + amount;
+      const newLevel = Math.floor(state.xp / 100) + 1;
+      if (newLevel > (state.playerLevel || 1)) {
+        state.playerLevel = newLevel;
+        showToast(`⭐ เลเวลอัป! คุณขึ้นเป็น Lv.${newLevel} แล้ว`, 'success');
+      }
+    }
+
+    function dealDamageToBoss(amount, isCrit = false) {
+      state.bossHp = Math.max(0, state.bossHp - amount);
+      addXp(isCrit ? 25 : 10);
+      const bossHud = document.getElementById('bossHud');
+      triggerShake(bossHud);
+      spawnFloatingText(
+        isCrit ? `CRIT -${amount}!` : `-${amount}`,
+        isCrit ? 'text-amber-300' : 'text-emerald-400',
+        bossHud
+      );
+      playSfx(isCrit ? 'crit' : 'hit');
+
+      if (state.bossHp <= 0) {
+        addXp(50);
+        state.defeatedBosses += 1;
+        state.bossLevel += 1;
+        const nextBoss = BOSS_ROSTER[(state.bossLevel - 1) % BOSS_ROSTER.length];
+        const scale = Math.floor((state.bossLevel - 1) / BOSS_ROSTER.length) * 150;
+        state.bossMaxHp = nextBoss.maxHp + scale;
+        state.bossHp = state.bossMaxHp;
+        state.playerHp = state.playerMaxHp;
+        playSfx('win');
+        showToast(`🏆 ปราบบอสสำเร็จ! รับโบนัส +50 XP`, 'success');
+      }
+      saveState();
+      renderHud();
+    }
+
+    function dealDamageToPlayer(amount) {
+      state.playerHp = Math.max(0, state.playerHp - amount);
+      const bossHud = document.getElementById('bossHud');
+      triggerShake(bossHud);
+      spawnFloatingText(`-${amount} HP`, 'text-rose-400', bossHud);
+      playSfx('damage');
+
+      if (state.playerHp <= 0) {
+        state.playerHp = state.playerMaxHp;
+        state.bossHp = Math.min(state.bossMaxHp, state.bossHp + 40);
+        showToast('💀 คุณหมดแรง! ฟื้นคืนชีพแล้ว แต่บอสฮีล +40 HP', 'error');
+      }
+      saveState();
+      renderHud();
+    }
+
+    function handleSwipe(direction) {
+      if (!currentCard) return;
+
+      if (direction === 'right') {
+        rightSwipeStreakForCounter += 1;
+        if (rightSwipeStreakForCounter >= nextCounterTrigger && state.cards.length >= 4) {
+          rightSwipeStreakForCounter = 0;
+          nextCounterTrigger = 2 + Math.floor(Math.random() * 2);
+          openSurpriseCounter(currentCard);
+          return;
+        }
+        const isHard = (currentCard.missCount || 0) >= 2;
+        currentCard.mastery = (currentCard.mastery || 0) + 1;
+        dealDamageToBoss(isHard ? 30 : 15, isHard);
+        advanceCard();
+      } else {
+        currentCard.missCount = (currentCard.missCount || 0) + 1;
+        currentCard.mastery = Math.max(0, (currentCard.mastery || 0) - 1);
+        dealDamageToPlayer(5);
+        // Re-insert into queue 2-3 cards later
+        const insertPos = Math.min(activeQueue.length, 2 + Math.floor(Math.random() * 2));
+        activeQueue.splice(insertPos, 0, currentCard.id);
+        advanceCard();
+      }
+    }
+
+    function openSurpriseCounter(card) {
+      const modal = document.getElementById('counterModal');
+      const qEl = document.getElementById('counterQuestion');
+      const choicesEl = document.getElementById('counterChoices');
+      const timerText = document.getElementById('counterTimerText');
+      const timerBar = document.getElementById('counterTimerBar');
+
+      qEl.textContent = card.kanji;
+      const distractors = state.cards
+        .filter(c => c.id !== card.id)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      const options = [card, ...distractors].sort(() => Math.random() - 0.5);
+
+      choicesEl.innerHTML = '';
+      let answered = false;
+
+      function finishCounter(correct) {
+        if (answered) return;
+        answered = true;
+        clearInterval(counterTimer);
+        modal.classList.add('hidden');
+
+        if (correct) {
+          card.mastery = (card.mastery || 0) + 2;
+          dealDamageToBoss(30, true);
+          showToast('⚡ ตอบถูก! ฟันติดคริติคอล -30 HP', 'success');
+        } else {
+          card.missCount = (card.missCount || 0) + 2;
+          state.bossHp = Math.min(state.bossMaxHp, state.bossHp + 15);
+          dealDamageToPlayer(20);
+          activeQueue.splice(Math.min(activeQueue.length, 2), 0, card.id);
+          showToast(`💥 โป๊ะแตก! เฉลย: ${card.meaning}`, 'error');
+        }
+        saveState();
+        renderHud();
+        advanceCard();
+      }
+
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3 rounded-2xl bg-slate-800 hover:bg-indigo-600/40 border border-slate-700 text-sm font-medium text-white transition active:scale-98';
+        btn.textContent = opt.meaning;
+        btn.onclick = () => finishCounter(opt.id === card.id);
+        choicesEl.appendChild(btn);
+      });
+
+      modal.classList.remove('hidden');
+      let timeLeft = 5000;
+      const step = 100;
+      timerText.textContent = '5.0s';
+      timerBar.style.width = '100%';
+
+      clearInterval(counterTimer);
+      counterTimer = setInterval(() => {
+        timeLeft -= step;
+        timerText.textContent = `${Math.max(0, timeLeft / 1000).toFixed(1)}s`;
+        timerBar.style.width = `${Math.max(0, (timeLeft / 5000) * 100)}%`;
+        if (timeLeft <= 0) finishCounter(false);
+      }, step);
+    }
+
+    function advanceCard() {
+      isFlipped = false;
+      document.getElementById('cardInner').classList.remove('is-flipped');
+      if (activeQueue.length === 0) buildQueue();
+
+      const nextId = activeQueue.shift();
+      currentCard = state.cards.find(c => c.id === nextId) || null;
+      renderCard();
+      renderHud();
+    }
+
+    /*************************************************************************
+     * 5. RENDERING
+     *************************************************************************/
+    function renderHud() {
+      const boss = BOSS_ROSTER[(state.bossLevel - 1) % BOSS_ROSTER.length];
+      document.getElementById('bossEmoji').textContent = boss.emoji;
+      document.getElementById('bossLvBadge').textContent = `BOSS Lv.${state.bossLevel}`;
+      document.getElementById('bossName').textContent = boss.name;
+      document.getElementById('bossHpText').textContent = `${state.bossHp} / ${state.bossMaxHp}`;
+      document.getElementById('bossHpBar').style.width = `${(state.bossHp / state.bossMaxHp) * 100}%`;
+
+      document.getElementById('playerHpText').textContent = `❤️ ${state.playerHp}/${state.playerMaxHp}`;
+      document.getElementById('playerHpBar').style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
+
+      document.getElementById('streakCount').textContent = state.streak;
+      document.getElementById('defeatedCount').textContent = state.defeatedBosses;
+      document.getElementById('playerLvText').textContent = `Lv.${state.playerLevel || 1}`;
+      document.getElementById('xpCountText').textContent = state.xp || 0;
+      document.getElementById('muteIcon').textContent = state.muted ? '🔇' : '🔊';
+
+      const hardCount = state.cards.filter(c => (c.missCount || 0) >= 2).length;
+      document.getElementById('hardCountText').textContent = hardCount;
+    }
+
+    function renderCard() {
+      const wrapper = document.getElementById('cardWrapper');
+      const empty = document.getElementById('emptyState');
+
+      if (!currentCard) {
+        wrapper.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      wrapper.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      document.getElementById('cardLevel').textContent = currentCard.level || 'N2';
+      document.getElementById('cardCategory').textContent = CAT_LABELS[currentCard.category] || 'คำศัพท์';
+      document.getElementById('cardHardBadge').classList.toggle('hidden', (currentCard.missCount || 0) < 2);
+
+      document.getElementById('cardKanji').textContent = currentCard.kanji;
+      const readingFront = document.getElementById('cardReadingFront');
+      readingFront.textContent = currentCard.reading;
+      readingFront.classList.toggle('hidden', state.displayMode === 'kanjiOnly');
+
+      document.getElementById('cardKanjiBack').textContent = currentCard.kanji;
+      document.getElementById('cardReadingBack').textContent = currentCard.reading;
+      document.getElementById('cardMeaning').textContent = currentCard.meaning;
+      document.getElementById('cardExample').textContent = currentCard.example || '';
+      document.getElementById('cardExampleThai').textContent = currentCard.exampleThai || '';
+    }
+
+    /*************************************************************************
+     * 6. INTERACTIONS (SWIPE, FLIP, FILTERS, IMPORT)
+     *************************************************************************/
+    const cardWrapper = document.getElementById('cardWrapper');
+    const cardInner = document.getElementById('cardInner');
+    const badgeRight = document.getElementById('badgeRight');
+    const badgeLeft = document.getElementById('badgeLeft');
+
+    let startX = 0, currentX = 0, isDragging = false, moved = false;
+
+    function onDragStart(clientX) {
+      startX = clientX;
+      currentX = 0;
+      isDragging = true;
+      moved = false;
+      cardWrapper.style.transition = 'none';
+    }
+
+    function onDragMove(clientX) {
+      if (!isDragging) return;
+      currentX = clientX - startX;
+      if (Math.abs(currentX) > 6) moved = true;
+      const rotate = currentX * 0.06;
+      cardWrapper.style.transform = `translateX(${currentX}px) rotate(${rotate}deg)`;
+      badgeRight.style.opacity = currentX > 30 ? Math.min(1, (currentX - 30) / 70) : 0;
+      badgeLeft.style.opacity = currentX < -30 ? Math.min(1, (-currentX - 30) / 70) : 0;
+    }
+
+    function onDragEnd() {
+      if (!isDragging) return;
+      isDragging = false;
+      cardWrapper.style.transition = 'transform 0.28s ease-out';
+      badgeRight.style.opacity = 0;
+      badgeLeft.style.opacity = 0;
+
+      if (currentX > 95) {
+        cardWrapper.style.transform = 'translateX(360px) rotate(20deg)';
+        setTimeout(() => {
+          cardWrapper.style.transition = 'none';
+          cardWrapper.style.transform = 'translateX(0) rotate(0)';
+          handleSwipe('right');
+        }, 200);
+      } else if (currentX < -95) {
+        cardWrapper.style.transform = 'translateX(-360px) rotate(-20deg)';
+        setTimeout(() => {
+          cardWrapper.style.transition = 'none';
+          cardWrapper.style.transform = 'translateX(0) rotate(0)';
+          handleSwipe('left');
+        }, 200);
+      } else {
+        cardWrapper.style.transform = 'translateX(0) rotate(0)';
+      }
+    }
+
+    cardWrapper.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      onDragStart(e.clientX);
+    });
+    window.addEventListener('pointermove', e => onDragMove(e.clientX));
+    window.addEventListener('pointerup', onDragEnd);
+    window.addEventListener('pointercancel', onDragEnd);
+
+    cardWrapper.addEventListener('click', e => {
+      if (e.target.closest('button') || moved) return;
+      isFlipped = !isFlipped;
+      cardInner.classList.toggle('is-flipped', isFlipped);
+    });
+
+    document.getElementById('btnSwipeLeft').onclick = () => handleSwipe('left');
+    document.getElementById('btnSwipeRight').onclick = () => handleSwipe('right');
+    document.getElementById('speakFrontBtn').onclick = () => currentCard && speakJapanese(currentCard.reading || currentCard.kanji);
+    document.getElementById('speakBackBtn').onclick = () => currentCard && speakJapanese(currentCard.example || currentCard.reading);
+
+    document.getElementById('muteBtn').onclick = () => {
+      state.muted = !state.muted;
+      saveState();
+      renderHud();
+    };
+
+    // Category filters
+    document.querySelectorAll('.cat-pill').forEach(btn => {
+      btn.onclick = () => {
+        state.category = btn.dataset.cat;
+        document.querySelectorAll('.cat-pill').forEach(b => {
+          const active = b.dataset.cat === state.category;
+          b.className = active
+            ? 'cat-pill shrink-0 px-3 py-1 rounded-full text-xs font-bold transition bg-rose-600 text-white shadow-sm'
+            : 'cat-pill shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-slate-800/90 text-slate-300 border border-slate-700/80';
+        });
+        buildQueue();
+        advanceCard();
+      };
+    });
+
+    // Display mode toggle
+    function updateModeButtons() {
+      const onlyBtn = document.getElementById('modeKanjiOnly');
+      const readBtn = document.getElementById('modeKanjiReading');
+      if (state.displayMode === 'kanjiOnly') {
+        onlyBtn.className = 'px-2.5 py-1 rounded-lg transition bg-indigo-600 text-white shadow-sm';
+        readBtn.className = 'px-2.5 py-1 rounded-lg transition text-slate-400';
+      } else {
+        readBtn.className = 'px-2.5 py-1 rounded-lg transition bg-indigo-600 text-white shadow-sm';
+        onlyBtn.className = 'px-2.5 py-1 rounded-lg transition text-slate-400';
+      }
+      renderCard();
+    }
+    document.getElementById('modeKanjiOnly').onclick = () => { state.displayMode = 'kanjiOnly'; saveState(); updateModeButtons(); };
+    document.getElementById('modeKanjiReading').onclick = () => { state.displayMode = 'kanjiReading'; saveState(); updateModeButtons(); };
+
+    // Import Modal
+    const importModal = document.getElementById('importModal');
+    const importTextarea = document.getElementById('importTextarea');
+    document.getElementById('openImportBtn').onclick = () => { importTextarea.value = ''; importModal.classList.remove('hidden'); };
+    document.getElementById('closeImportBtn').onclick = () => importModal.classList.add('hidden');
+    document.getElementById('cancelImportBtn').onclick = () => importModal.classList.add('hidden');
+    document.getElementById('confirmImportBtn').onclick = () => {
+      try {
+        const arr = JSON.parse(importTextarea.value.trim());
+        if (!Array.isArray(arr) || arr.length === 0) throw new Error('Invalid');
+        let added = 0;
+        arr.forEach((item, idx) => {
+          if (!item.kanji || !item.meaning) return;
+          const exists = state.cards.some(c => c.kanji === item.kanji);
+          if (!exists) {
+            state.cards.push({
+              id: `imp_${Date.now()}_${idx}`,
+              kanji: item.kanji,
+              reading: item.reading || '',
+              meaning: item.meaning,
+              category: item.category || 'vocab',
+              level: item.level || 'N2',
+              example: item.example || '',
+              exampleThai: item.exampleThai || '',
+              mastery: 0,
+              missCount: 0
+            });
+            added++;
+          }
+        });
+        saveState();
+        buildQueue();
+        if (!currentCard) advanceCard();
+        importModal.classList.add('hidden');
+        showToast(`✅ เพิ่มคำศัพท์ใหม่ ${added} คำเรียบร้อย!`, 'success');
+      } catch (e) {
+        showToast('❌ รูปแบบ JSON ไม่ถูกต้อง ลองก๊อปปี้ใหม่อีกครั้ง', 'error');
+      }
+    };
+
+    // Init
+    loadState();
+    updateModeButtons();
+    buildQueue();
+    advanceCard();
+  </script>
+</body>
+</html>
