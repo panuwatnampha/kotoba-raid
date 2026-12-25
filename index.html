@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Kotoba N2/N3: Boss Raid — ตีบอสจำศัพท์ญี่ปุ่น</title>
+  <title>Kotoba N2/N3: Boss Raid & Onet Match</title>
 
   <!-- PWA / Add to Home Screen Support -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -13,10 +13,7 @@
   <meta name="theme-color" content="#0f172a" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23e11d48'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='92' fill='%23ffffff'%3E%E8%A8%8E%3C/text%3E%3C/svg%3E" />
 
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -52,7 +49,6 @@
     }
     .card-back { transform: rotateY(180deg); }
 
-    /* Shake Animation */
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
       20% { transform: translateX(-8px) rotate(-1deg); }
@@ -62,7 +58,6 @@
     }
     .animate-shake { animation: shake 0.35s ease-in-out; }
 
-    /* Floating Damage Text */
     @keyframes floatUp {
       0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
       50% { opacity: 1; transform: translate(-50%, -28px) scale(1.15); }
@@ -73,11 +68,36 @@
       left: 50%;
       top: 30%;
       font-weight: 900;
-      font-size: 1.5rem;
+      font-size: 1.4rem;
       pointer-events: none;
       z-index: 40;
       text-shadow: 0 2px 8px rgba(0,0,0,0.8);
       animation: floatUp 0.85s ease-out forwards;
+    }
+
+    /* Onet Tile Styles */
+    .onet-tile {
+      transition: transform 0.15s ease, opacity 0.2s ease, border-color 0.15s ease;
+    }
+    .onet-tile:active { transform: scale(0.94); }
+    .onet-tile.selected {
+      border-color: #fbbf24 !important;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
+      transform: scale(1.03);
+    }
+    .onet-tile.hinted {
+      border-color: #34d399 !important;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.7);
+      animation: pulse 1s infinite;
+    }
+    .onet-tile.cleared {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.6);
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
     }
   </style>
 </head>
@@ -85,43 +105,53 @@
 
   <div class="w-full max-w-md flex flex-col flex-1">
     <!-- TOP BAR -->
-    <header class="flex items-center justify-between gap-2 mb-2.5">
+    <header class="flex items-center justify-between gap-2 mb-2">
       <div class="flex items-center gap-1.5">
         <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-rose-600 to-amber-500 flex items-center justify-center font-black text-white shadow-md jp-font text-base">討</div>
         <div>
           <h1 class="text-sm font-bold leading-tight text-white">Kotoba Raid</h1>
-          <p class="text-[10px] text-slate-400">JLPT N2 / N3</p>
+          <p class="text-[10px] text-slate-400">JLPT N2 / N3 (<span id="totalWordsCount">50</span> คำ)</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5">
-        <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-bold" title="เลเวลและค่าประสบการณ์">
+      <div class="flex items-center gap-1">
+        <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-bold">
           <span>⭐</span><span id="playerLvText">Lv.1</span>
         </div>
-        <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold" title="สถิติต่อเนื่อง">
+        <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
           <span>🔥</span><span id="streakCount">1</span>
         </div>
-        <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold" title="จำนวนบอสที่ปราบแล้ว">
+        <div class="flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
           <span>🏆</span><span id="defeatedCount">0</span>
         </div>
-        <button id="muteBtn" class="w-8 h-8 rounded-xl bg-slate-800/90 border border-slate-700/80 flex items-center justify-center text-sm hover:bg-slate-700 transition" title="เปิด/ปิดเสียง">
+        <button id="muteBtn" class="w-8 h-8 rounded-xl bg-slate-800/90 border border-slate-700/80 flex items-center justify-center text-sm">
           <span id="muteIcon">🔊</span>
         </button>
-        <button id="openImportBtn" class="px-2.5 py-1.5 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm transition">
+        <button id="openImportBtn" class="px-2 py-1.5 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm">
           + ศัพท์
         </button>
       </div>
     </header>
 
+    <!-- GAME MODE TABS -->
+    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-900/90 border border-slate-800 mb-2">
+      <button id="tabSwipeMode" class="py-1.5 rounded-xl text-xs font-bold transition bg-rose-600 text-white shadow-sm">
+        ⚔️ โหมดปัดตีบอส
+      </button>
+      <button id="tabMatchMode" class="py-1.5 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white">
+        🧩 โหมดจับคู่ (Onet)
+      </button>
+    </div>
+
     <!-- BOSS HUD -->
-    <section id="bossHud" class="relative rounded-2xl bg-slate-900/90 border border-slate-800 p-3 mb-2.5 shadow-lg overflow-hidden">
+    <section id="bossHud" class="relative rounded-2xl bg-slate-900/90 border border-slate-800 p-2.5 mb-2 shadow-lg overflow-hidden">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
-          <div id="bossEmoji" class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-3xl shadow-inner">👹</div>
+          <div id="bossEmoji" class="w-11 h-11 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-2xl shadow-inner">👹</div>
           <div>
             <div class="flex items-center gap-1.5">
               <span id="bossLvBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">BOSS Lv.1</span>
-              <span id="bossName" class="text-sm font-bold text-white">ยักษ์โอนิแห่ง N2</span>
+              <span id="bossName" class="text-xs font-bold text-white">ยักษ์โอนิแห่ง N2</span>
             </div>
             <div class="text-[11px] text-rose-300 font-semibold mt-0.5">
               HP: <span id="bossHpText">200 / 200</span>
@@ -134,19 +164,16 @@
         </div>
       </div>
 
-      <!-- Boss HP Bar -->
-      <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mt-2.5 border border-slate-700/60">
+      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-2 border border-slate-700/60">
         <div id="bossHpBar" class="h-full bg-gradient-to-r from-rose-600 to-amber-500 transition-all duration-300" style="width: 100%"></div>
       </div>
-
-      <!-- Player HP Bar -->
-      <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1.5">
+      <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
         <div id="playerHpBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
       </div>
     </section>
 
-    <!-- Category Pills & Display Mode Toggle -->
-    <section class="flex flex-col gap-2 mb-2.5">
+    <!-- SHARED CATEGORY FILTER -->
+    <section class="flex flex-col gap-1.5 mb-2">
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="categoryPills">
         <button data-cat="all" class="cat-pill shrink-0 px-3 py-1 rounded-full text-xs font-bold transition bg-rose-600 text-white shadow-sm">ทั้งหมด</button>
         <button data-cat="vocab" class="cat-pill shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-slate-800/90 text-slate-300 border border-slate-700/80">คำศัพท์</button>
@@ -166,81 +193,106 @@
       </div>
     </section>
 
-    <!-- FLASHCARD STAGE -->
-    <main class="relative flex-1 min-h-[300px] flex items-center justify-center my-1">
-      <div id="emptyState" class="hidden text-center p-6 rounded-3xl bg-slate-900/80 border border-slate-800 w-full">
-        <div class="text-4xl mb-2">✨</div>
-        <p class="text-sm font-bold text-white">ไม่มีคำศัพท์ในหมวดนี้</p>
-        <p class="text-xs text-slate-400 mt-1">ลองสลับไปหมวด "ทั้งหมด" หรือเพิ่มคำศัพท์ใหม่</p>
-      </div>
-
-      <div id="cardWrapper" class="relative w-full h-[320px] perspective-1000 touch-none cursor-grab active:cursor-grabbing">
-        <!-- Swipe Badges -->
-        <div id="badgeRight" class="pointer-events-none opacity-0 transition-opacity absolute top-5 left-5 z-30 px-3 py-1 rounded-xl border-2 border-emerald-400 bg-emerald-500/20 text-emerald-300 font-black text-sm -rotate-12">
-          ⚔️ โจมตี! (จำได้)
-        </div>
-        <div id="badgeLeft" class="pointer-events-none opacity-0 transition-opacity absolute top-5 right-5 z-30 px-3 py-1 rounded-xl border-2 border-rose-400 bg-rose-500/20 text-rose-300 font-black text-sm rotate-12">
-          🛡️ ทวนใหม่ (ลืม)
+    <!-- ================= MODE 1: SWIPE BOSS RAID ================= -->
+    <div id="swipeModeContainer" class="flex flex-col flex-1">
+      <main class="relative flex-1 min-h-[280px] flex items-center justify-center my-1">
+        <div id="emptyState" class="hidden text-center p-6 rounded-3xl bg-slate-900/80 border border-slate-800 w-full">
+          <div class="text-4xl mb-2">✨</div>
+          <p class="text-sm font-bold text-white">ไม่มีคำศัพท์ในหมวดนี้</p>
+          <p class="text-xs text-slate-400 mt-1">ลองสลับไปหมวด "ทั้งหมด" หรือเพิ่มคำศัพท์ใหม่</p>
         </div>
 
-        <div id="cardInner" class="card-inner">
-          <!-- FRONT -->
-          <div class="card-face rounded-3xl bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 shadow-2xl p-6 flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-1.5">
-                <span id="cardLevel" class="px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 text-[11px] font-bold border border-indigo-500/30">N2</span>
-                <span id="cardCategory" class="px-2 py-0.5 rounded-lg bg-slate-700/70 text-slate-300 text-[11px] font-medium">คำศัพท์ทั่วไป</span>
-                <span id="cardHardBadge" class="hidden px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 text-[11px] font-bold border border-rose-500/40">🔥 คำยาก</span>
-              </div>
-              <button id="speakFrontBtn" class="w-9 h-9 rounded-full bg-slate-700/70 hover:bg-slate-600 flex items-center justify-center text-base transition" title="ฟังเสียง">🔊</button>
-            </div>
-
-            <div class="text-center my-auto px-2">
-              <div id="cardKanji" class="jp-font text-4xl sm:text-5xl font-black text-white tracking-wide leading-snug break-words">傾向</div>
-              <div id="cardReadingFront" class="jp-font text-lg text-amber-300 font-medium mt-2 hidden">けいこう</div>
-            </div>
-
-            <div class="text-center text-[11px] text-slate-400">
-              แตะการ์ดเพื่อพลิกดูเฉลย &bull; ปัดซ้ายทวน / ปัดขวาตีบอส
-            </div>
+        <div id="cardWrapper" class="relative w-full h-[300px] perspective-1000 touch-none cursor-grab active:cursor-grabbing">
+          <div id="badgeRight" class="pointer-events-none opacity-0 transition-opacity absolute top-5 left-5 z-30 px-3 py-1 rounded-xl border-2 border-emerald-400 bg-emerald-500/20 text-emerald-300 font-black text-sm -rotate-12">
+            ⚔️ โจมตี! (จำได้)
+          </div>
+          <div id="badgeLeft" class="pointer-events-none opacity-0 transition-opacity absolute top-5 right-5 z-30 px-3 py-1 rounded-xl border-2 border-rose-400 bg-rose-500/20 text-rose-300 font-black text-sm rotate-12">
+            🛡️ ทวนใหม่ (ลืม)
           </div>
 
-          <!-- BACK -->
-          <div class="card-face card-back rounded-3xl bg-gradient-to-br from-indigo-950 to-slate-900 border border-indigo-500/40 shadow-2xl p-6 flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-indigo-300">เฉลย & ตัวอย่างประโยค</span>
-              <button id="speakBackBtn" class="w-9 h-9 rounded-full bg-indigo-500/20 hover:bg-indigo-500/30 flex items-center justify-center text-base transition" title="ฟังเสียง">🔊</button>
-            </div>
+          <div id="cardInner" class="card-inner">
+            <!-- FRONT -->
+            <div class="card-face rounded-3xl bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 shadow-2xl p-5 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <span id="cardLevel" class="px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 text-[11px] font-bold border border-indigo-500/30">N2</span>
+                  <span id="cardCategory" class="px-2 py-0.5 rounded-lg bg-slate-700/70 text-slate-300 text-[11px] font-medium">คำศัพท์ทั่วไป</span>
+                  <span id="cardHardBadge" class="hidden px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 text-[11px] font-bold border border-rose-500/40">🔥 คำยาก</span>
+                </div>
+                <button id="speakFrontBtn" class="w-9 h-9 rounded-full bg-slate-700/70 hover:bg-slate-600 flex items-center justify-center text-base transition">🔊</button>
+              </div>
 
-            <div class="text-center my-auto">
-              <div id="cardKanjiBack" class="jp-font text-2xl font-bold text-slate-300">傾向</div>
-              <div id="cardReadingBack" class="jp-font text-xl font-bold text-amber-300 mt-1">けいこう</div>
-              <div id="cardMeaning" class="text-xl font-bold text-white mt-3 leading-snug">แนวโน้ม, ทิศทาง</div>
+              <div class="text-center my-auto px-2">
+                <div id="cardKanji" class="jp-font text-4xl sm:text-5xl font-black text-white tracking-wide leading-snug break-words">傾向</div>
+                <div id="cardReadingFront" class="jp-font text-lg text-amber-300 font-medium mt-2 hidden">けいこう</div>
+              </div>
 
-              <div class="mt-4 p-3 rounded-2xl bg-slate-950/60 border border-slate-800 text-left">
-                <p id="cardExample" class="jp-font text-xs text-slate-200 leading-relaxed"></p>
-                <p id="cardExampleThai" class="text-[11px] text-slate-400 mt-1 leading-relaxed"></p>
+              <div class="text-center text-[11px] text-slate-400">
+                แตะการ์ดเพื่อพลิกดูเฉลย &bull; ปัดซ้ายทวน / ปัดขวาตีบอส
               </div>
             </div>
 
-            <div class="text-center text-[11px] text-indigo-300/70">แตะอีกครั้งเพื่อพลิกกลับ</div>
+            <!-- BACK -->
+            <div class="card-face card-back rounded-3xl bg-gradient-to-br from-indigo-950 to-slate-900 border border-indigo-500/40 shadow-2xl p-5 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-indigo-300">เฉลย & ตัวอย่างประโยค</span>
+                <button id="speakBackBtn" class="w-9 h-9 rounded-full bg-indigo-500/20 hover:bg-indigo-500/30 flex items-center justify-center text-base transition">🔊</button>
+              </div>
+
+              <div class="text-center my-auto">
+                <div id="cardKanjiBack" class="jp-font text-2xl font-bold text-slate-300">傾向</div>
+                <div id="cardReadingBack" class="jp-font text-lg font-bold text-amber-300 mt-0.5">けいこう</div>
+                <div id="cardMeaning" class="text-lg font-bold text-white mt-2 leading-snug">แนวโน้ม, ทิศทาง</div>
+
+                <div class="mt-3 p-2.5 rounded-2xl bg-slate-950/60 border border-slate-800 text-left">
+                  <p id="cardExample" class="jp-font text-xs text-slate-200 leading-relaxed"></p>
+                  <p id="cardExampleThai" class="text-[11px] text-slate-400 mt-1 leading-relaxed"></p>
+                </div>
+              </div>
+
+              <div class="text-center text-[11px] text-indigo-300/70">แตะอีกครั้งเพื่อพลิกกลับ</div>
+            </div>
           </div>
         </div>
-      </div>
-    </main>
+      </main>
 
-    <!-- ACTION BUTTONS -->
-    <footer class="grid grid-cols-2 gap-3 mt-3">
-      <button id="btnSwipeLeft" class="py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-rose-500/40 text-rose-300 font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg">
-        <span>❌</span><span>ยังไม่แม่น (ทวน)</span>
-      </button>
-      <button id="btnSwipeRight" class="py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg">
-        <span>⚔️</span><span>จำได้! (ตีบอส)</span>
-      </button>
-    </footer>
+      <footer class="grid grid-cols-2 gap-3 mt-2">
+        <button id="btnSwipeLeft" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-rose-500/40 text-rose-300 font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg">
+          <span>❌</span><span>ยังไม่แม่น (ทวน)</span>
+        </button>
+        <button id="btnSwipeRight" class="py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg">
+          <span>⚔️</span><span>จำได้! (ตีบอส)</span>
+        </button>
+      </footer>
+    </div>
+
+    <!-- ================= MODE 2: ONET TILE MATCH ================= -->
+    <div id="matchModeContainer" class="hidden flex-col flex-1">
+      <div class="flex items-center justify-between mb-2 px-1">
+        <div class="text-xs text-slate-300 font-semibold">
+          คู่ที่เหลือ: <span id="matchPairsLeft" class="text-amber-300 font-bold">8</span> คู่
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btnMatchHint" class="px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold active:scale-95 transition">💡 ใบ้</button>
+          <button id="btnMatchShuffle" class="px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold active:scale-95 transition">🔀 สลับช่อง</button>
+          <button id="btnMatchNewBoard" class="px-2.5 py-1 rounded-xl bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-bold active:scale-95 transition">🔄 กระดานใหม่</button>
+        </div>
+      </div>
+
+      <!-- Onet Grid + SVG Connector Line Overlay -->
+      <div class="relative flex-1 flex items-center justify-center">
+        <div id="onetBoardWrapper" class="relative w-full">
+          <svg id="onetSvg" class="pointer-events-none absolute inset-0 w-full h-full z-30"></svg>
+          <div id="onetGrid" class="grid grid-cols-4 gap-2 w-full"></div>
+        </div>
+      </div>
+      <p class="text-center text-[11px] text-slate-400 mt-2">
+        จับคู่ <span class="text-indigo-300 font-bold">ภาษาญี่ปุ่น</span> กับ <span class="text-emerald-300 font-bold">ความหมายไทย</span> ที่ลากเส้นเชื่อมกันได้ (เลี้ยวได้สูงสุด 2 มุม)
+      </p>
+    </div>
   </div>
 
-  <!-- SURPRISE COUNTER MODAL (กับดักจับโกหก) -->
+  <!-- SURPRISE COUNTER MODAL -->
   <div id="counterModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm rounded-3xl bg-slate-900 border-2 border-amber-500/70 p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-2">
@@ -250,10 +302,8 @@
       <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-4">
         <div id="counterTimerBar" class="h-full bg-amber-400 transition-all duration-100" style="width: 100%"></div>
       </div>
-
       <p class="text-xs text-slate-400 text-center">คำนี้แปลว่าอะไร? ตอบถูกติดคริ! ตอบผิดโดนสวน!</p>
       <div id="counterQuestion" class="jp-font text-3xl font-black text-white text-center my-3"></div>
-
       <div id="counterChoices" class="flex flex-col gap-2 mt-3"></div>
     </div>
   </div>
@@ -277,10 +327,9 @@
   <!-- TOAST -->
   <div id="toast" class="pointer-events-none opacity-0 transition-all duration-300 fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold shadow-xl bg-slate-800 text-white border border-slate-700 whitespace-nowrap"></div>
 
-  <!-- APPLICATION SCRIPT -->
   <script>
     /*************************************************************************
-     * 1. BOSS ROSTER & STARTER DECK (Set 1: 20 JLPT N2/N3 Exam Words)
+     * 1. BOSS ROSTER & 50 BUILT-IN JLPT N2/N3 EXAM WORDS
      *************************************************************************/
     const BOSS_ROSTER = [
       { name: 'ยักษ์โอนิแห่ง N2', emoji: '👹', maxHp: 200 },
@@ -290,31 +339,64 @@
     ];
 
     const STARTER_DECK = [
-      // 8 Vocab
+      // === SET 1 (20 คำเดิม) ===
       { id: 's1_v1', kanji: '傾向', reading: 'けいこう', meaning: 'แนวโน้ม, ทิศทาง', category: 'vocab', level: 'N2', example: '最近はスマホで買い物をする傾向がある。', exampleThai: 'ช่วงนี้มีแนวโน้มที่จะซื้อของผ่านสมาร์ทโฟน', mastery: 0, missCount: 0 },
-      { id: 's1_v2', kanji: '把握', reading: 'はあく', meaning: 'การเข้าใจอย่างถ่องแท้, การกุมสถานการณ์', category: 'vocab', level: 'N2', example: 'まずは現在の状況を正確に把握する必要がある。', exampleThai: 'ก่อนอื่นจำเป็นต้องเข้าใจสถานการณ์ปัจจุบันให้แม่นยำ', mastery: 0, missCount: 0 },
+      { id: 's1_v2', kanji: '把握', reading: 'はあく', meaning: 'เข้าใจอย่างถ่องแท้', category: 'vocab', level: 'N2', example: 'まずは現在の状況を正確に把握する必要がある。', exampleThai: 'ก่อนอื่นจำเป็นต้องเข้าใจสถานการณ์ปัจจุบันให้แม่นยำ', mastery: 0, missCount: 0 },
       { id: 's1_v3', kanji: '普及', reading: 'ふきゅう', meaning: 'การแพร่หลาย', category: 'vocab', level: 'N2', example: '電気自動車が世界中で急速に普及している。', exampleThai: 'รถยนต์ไฟฟ้ากำลังแพร่หลายอย่างรวดเร็วทั่วโลก', mastery: 0, missCount: 0 },
-      { id: 's1_v4', kanji: '徹底', reading: 'てってい', meaning: 'การทำอย่างถึงที่สุด, เข้มงวดจริงจัง', category: 'vocab', level: 'N2', example: '工場の安全管理を徹底する。', exampleThai: 'เข้มงวดเรื่องการจัดการความปลอดภัยในโรงงานอย่างจริงจัง', mastery: 0, missCount: 0 },
-      { id: 's1_v5', kanji: '妥協', reading: 'だきょう', meaning: 'การประนีประนอม, การยอมลดหย่อน', category: 'vocab', level: 'N2', example: '品質に関しては一切妥協しない。', exampleThai: 'เรื่องคุณภาพจะไม่ประนีประนอมโดยเด็ดขาด', mastery: 0, missCount: 0 },
+      { id: 's1_v4', kanji: '徹底', reading: 'てってい', meaning: 'เข้มงวดจริงจัง, ถึงที่สุด', category: 'vocab', level: 'N2', example: '工場の安全管理を徹底する。', exampleThai: 'เข้มงวดเรื่องการจัดการความปลอดภัยในโรงงาน', mastery: 0, missCount: 0 },
+      { id: 's1_v5', kanji: '妥協', reading: 'だきょう', meaning: 'การประนีประนอม', category: 'vocab', level: 'N2', example: '品質に関しては一切妥協しない。', exampleThai: 'เรื่องคุณภาพจะไม่ประนีประนอมโดยเด็ดขาด', mastery: 0, missCount: 0 },
       { id: 's1_v6', kanji: '矛盾', reading: 'むじゅん', meaning: 'ความขัดแย้งกันเอง', category: 'vocab', level: 'N2', example: '彼の言っていることと行動には矛盾がある。', exampleThai: 'สิ่งที่เขาพูดกับการกระทำมีความขัดแย้งกัน', mastery: 0, missCount: 0 },
       { id: 's1_v7', kanji: '範囲', reading: 'はんい', meaning: 'ขอบเขต', category: 'vocab', level: 'N2', example: '試験の範囲が広くて覚えるのが大変だ。', exampleThai: 'ขอบเขตการสอบกว้างมากจนจำลำบาก', mastery: 0, missCount: 0 },
       { id: 's1_v8', kanji: '影響', reading: 'えいきょう', meaning: 'อิทธิพล, ผลกระทบ', category: 'vocab', level: 'N3', example: '台風の影響で電車が遅れている。', exampleThai: 'รถไฟล่าช้าจากผลกระทบของพายุไต้ฝุ่น', mastery: 0, missCount: 0 },
-
-      // 7 Verbs
-      { id: 's1_vb1', kanji: '省く', reading: 'はぶく', meaning: 'ตัดออก, ละเว้น, ประหยัด(เวลา/ขั้นตอน)', category: 'verb', level: 'N2', example: '無駄な手間を省いて効率を上げる。', exampleThai: 'ตัดขั้นตอนที่ไม่จำเป็นออกเพื่อเพิ่มประสิทธิภาพ', mastery: 0, missCount: 0 },
-      { id: 's1_vb2', kanji: '補う', reading: 'おぎなう', meaning: 'ชดเชย, เติมเต็มส่วนที่ขาด', category: 'verb', level: 'N2', example: '不足している栄養をサプリメントで補う。', exampleThai: 'เติมเต็มสารอาหารที่ขาดด้วยอาหารเสริม', mastery: 0, missCount: 0 },
-      { id: 's1_vb3', kanji: '担う', reading: 'になう', meaning: 'แบกรับ (หน้าที่/ความรับผิดชอบ)', category: 'verb', level: 'N2', example: '次世代を担う若い人材を育てる。', exampleThai: 'สร้างบุคลากรรุ่นใหม่ที่จะมาแบกรับอนาคต', mastery: 0, missCount: 0 },
-      { id: 's1_vb4', kanji: '伴う', reading: 'ともなう', meaning: 'มาพร้อมกับ, ควบคู่ไปกับ', category: 'verb', level: 'N2', example: '新しい事業にはリスクが伴う。', exampleThai: 'ธุรกิจใหม่ย่อมมาพร้อมกับความเสี่ยง', mastery: 0, missCount: 0 },
+      { id: 's1_vb1', kanji: '省く', reading: 'はぶく', meaning: 'ตัดออก, ประหยัดขั้นตอน', category: 'verb', level: 'N2', example: '無駄な手間を省いて効率を上げる。', exampleThai: 'ตัดขั้นตอนที่ไม่จำเป็นออกเพื่อเพิ่มประสิทธิภาพ', mastery: 0, missCount: 0 },
+      { id: 's1_vb2', kanji: '補う', reading: 'おぎなう', meaning: 'ชดเชย, เติมเต็ม', category: 'verb', level: 'N2', example: '不足している栄養をサプリメントで補う。', exampleThai: 'เติมเต็มสารอาหารที่ขาดด้วยอาหารเสริม', mastery: 0, missCount: 0 },
+      { id: 's1_vb3', kanji: '担う', reading: 'になう', meaning: 'แบกรับหน้าที่', category: 'verb', level: 'N2', example: '次世代を担う若い人材を育てる。', exampleThai: 'สร้างบุคลากรรุ่นใหม่ที่จะมาแบกรับอนาคต', mastery: 0, missCount: 0 },
+      { id: 's1_vb4', kanji: '伴う', reading: 'ともなう', meaning: 'มาพร้อมกับ, ควบคู่กับ', category: 'verb', level: 'N2', example: '新しい事業にはリスクが伴う。', exampleThai: 'ธุรกิจใหม่ย่อมมาพร้อมกับความเสี่ยง', mastery: 0, missCount: 0 },
       { id: 's1_vb5', kanji: '劣る', reading: 'おとる', meaning: 'ด้อยกว่า', category: 'verb', level: 'N2', example: 'この製品は値段が安いが、性能は他社に劣らない。', exampleThai: 'สินค้านี้ราคาถูก แต่ประสิทธิภาพไม่ด้อยกว่าบริษัทอื่น', mastery: 0, missCount: 0 },
-      { id: 's1_vb6', kanji: '費やす', reading: 'ついやす', meaning: 'ใช้จ่าย, ทุ่มเท (เวลา/เงิน)', category: 'verb', level: 'N2', example: 'このプロジェクトの完成に3年を費やした。', exampleThai: 'ทุ่มเทเวลา 3 ปีเพื่อทำโปรเจกต์นี้ให้สำเร็จ', mastery: 0, missCount: 0 },
+      { id: 's1_vb6', kanji: '費やす', reading: 'ついやす', meaning: 'ทุ่มเท (เวลา/เงิน)', category: 'verb', level: 'N2', example: 'このプロジェクトの完成に3年を費やした。', exampleThai: 'ทุ่มเทเวลา 3 ปีเพื่อทำโปรเจกต์นี้ให้สำเร็จ', mastery: 0, missCount: 0 },
       { id: 's1_vb7', kanji: '妨げる', reading: 'さまたげる', meaning: 'ขัดขวาง, รบกวน', category: 'verb', level: 'N2', example: '騒音が仕事の集中を妨げる。', exampleThai: 'เสียงรบกวนขัดขวางสมาธิในการทำงาน', mastery: 0, missCount: 0 },
+      { id: 's1_g1', kanji: '～に伴って', reading: '～にともなって', meaning: 'ควบคู่ไปกับ...', category: 'grammar', level: 'N2', example: '人口の減少に伴って、働き手が不足している。', exampleThai: 'ควบคู่ไปกับการลดลงของประชากร แรงงานก็ขาดแคลนไปด้วย', mastery: 0, missCount: 0 },
+      { id: 's1_g2', kanji: '～にかけては', reading: '～にかけては', meaning: 'ถ้าเป็นเรื่อง...ล่ะก็', category: 'grammar', level: 'N2', example: '料理の腕にかけては、彼に勝てる人はいない。', exampleThai: 'ถ้าเป็นเรื่องฝีมือทำอาหารล่ะก็ ไม่มีใครชนะเขาได้', mastery: 0, missCount: 0 },
+      { id: 's1_g3', kanji: '～をきっかけに', reading: '～をきっかけに', meaning: 'โดยมี...เป็นจุดเริ่มต้น', category: 'grammar', level: 'N3', example: '日本旅行をきっかけに、日本語の勉強を始めた。', exampleThai: 'เริ่มเรียนภาษาญี่ปุ่นโดยมีทริปเที่ยวญี่ปุ่นเป็นจุดเริ่มต้น', mastery: 0, missCount: 0 },
+      { id: 's1_g4', kanji: '～ざるを得ない', reading: '～ざるをえない', meaning: 'จำเป็นต้อง, เลี่ยงไม่ได้', category: 'grammar', level: 'N2', example: '予算が足りないので、計画を中止せざるを得ない。', exampleThai: 'เพราะงบไม่พอ จึงจำเป็นต้องยกเลิกแผน', mastery: 0, missCount: 0 },
+      { id: 's1_g5', kanji: '～かねない', reading: '～かねない', meaning: 'อาจจะ...(ในทางไม่ดี)', category: 'grammar', level: 'N2', example: 'このまま無理をすると、体を壊しかねない。', exampleThai: 'ถ้าฝืนแบบนี้ต่อไป อาจจะล้มป่วยได้นะ', mastery: 0, missCount: 0 },
 
-      // 5 Grammar
-      { id: 's1_g1', kanji: '～に伴って', reading: '～にともなって', meaning: 'ควบคู่ไปกับ..., เมื่อ...ก็...ตามไปด้วย', category: 'grammar', level: 'N2', example: '人口の減少に伴って、働き手が不足している。', exampleThai: 'ควบคู่ไปกับการลดลงของประชากร แรงงานก็ขาดแคลนไปด้วย', mastery: 0, missCount: 0 },
-      { id: 's1_g2', kanji: '～にかけては', reading: '～にかけては', meaning: 'ถ้าเป็นเรื่อง...ล่ะก็ (เก่งไม่แพ้ใคร)', category: 'grammar', level: 'N2', example: '料理の腕にかけては、彼に勝てる人はいない。', exampleThai: 'ถ้าเป็นเรื่องฝีมือทำอาหารล่ะก็ ไม่มีใครชนะเขาได้', mastery: 0, missCount: 0 },
-      { id: 's1_g3', kanji: '～をきっかけに', reading: '～をきっかけに', meaning: 'โดยมี...เป็นจุดเริ่มต้น / แรงบันดาลใจ', category: 'grammar', level: 'N3', example: '日本旅行をきっかけに、日本語の勉強を始めた。', exampleThai: 'เริ่มเรียนภาษาญี่ปุ่นโดยมีทริปเที่ยวญี่ปุ่นเป็นจุดเริ่มต้น', mastery: 0, missCount: 0 },
-      { id: 's1_g4', kanji: '～ざるを得ない', reading: '～ざるをえない', meaning: 'จำเป็นต้อง..., หลีกเลี่ยงไม่ได้ที่จะ...', category: 'grammar', level: 'N2', example: '予算が足りないので、計画を中止せざるを得ない。', exampleThai: 'เพราะงบไม่พอ จึงจำเป็นต้องยกเลิกแผน', mastery: 0, missCount: 0 },
-      { id: 's1_g5', kanji: '～かねない', reading: '～かねない', meaning: 'มีแนวโน้มว่าอาจจะ... (ในทางไม่ดี)', category: 'grammar', level: 'N2', example: 'このまま無理をすると、体を壊しかねない。', exampleThai: 'ถ้าฝืนแบบนี้ต่อไป อาจจะล้มป่วยได้นะ', mastery: 0, missCount: 0 }
+      // === SET 2 (เพิ่มใหม่ 30 คำ เก็งข้อสอบ N2/N3) ===
+      // 12 Vocab
+      { id: 's2_v1', kanji: '維持', reading: 'いじ', meaning: 'การรักษาไว้, คงสภาพ', category: 'vocab', level: 'N2', example: '健康を維持するために毎日歩いている。', exampleThai: 'เดินทุกวันเพื่อรักษาสุขภาพให้คงที่', mastery: 0, missCount: 0 },
+      { id: 's2_v2', kanji: '検討', reading: 'けんとう', meaning: 'การพิจารณาไตร่ตรอง', category: 'vocab', level: 'N2', example: '新しい提案について社内で検討します。', exampleThai: 'จะพิจารณาข้อเสนอใหม่ภายในบริษัทครับ', mastery: 0, missCount: 0 },
+      { id: 's2_v3', kanji: '推測', reading: 'すいそく', meaning: 'การคาดเดา, สันนิษฐาน', category: 'vocab', level: 'N2', example: 'データから今後の売上を推測する。', exampleThai: 'คาดเดายอดขายในอนาคตจากข้อมูล', mastery: 0, missCount: 0 },
+      { id: 's2_v4', kanji: '指摘', reading: 'してき', meaning: 'การชี้ให้เห็นจุดผิดพลาด', category: 'vocab', level: 'N2', example: '上司に資料のミスを指摘された。', exampleThai: 'โดนหัวหน้าชี้จุดผิดพลาดในเอกสาร', mastery: 0, missCount: 0 },
+      { id: 's2_v5', kanji: '確保', reading: 'かくほ', meaning: 'การสำรองไว้, รับประกัน', category: 'vocab', level: 'N2', example: '優秀な人材を確保するのは難しい。', exampleThai: 'การหาและรักษาบุคลากรเก่งๆ นั้นเป็นเรื่องยาก', mastery: 0, missCount: 0 },
+      { id: 's2_v6', kanji: '充実', reading: 'じゅうじつ', meaning: 'ความสมบูรณ์, เต็มเปี่ยม', category: 'vocab', level: 'N2', example: '毎日が忙しくも充実している。', exampleThai: 'ทุกวันถึงจะยุ่งแต่ก็รู้สึกเต็มเปี่ยมและมีความหมาย', mastery: 0, missCount: 0 },
+      { id: 's2_v7', kanji: '慎重', reading: 'しんちょう', meaning: 'รอบคอบ, ระมัดระวัง', category: 'vocab', level: 'N2', example: '大きな決断は慎重に考えるべきだ。', exampleThai: 'การตัดสินใจครั้งใหญ่ควรคิดให้รอบคอบ', mastery: 0, missCount: 0 },
+      { id: 's2_v8', kanji: '柔軟', reading: 'じゅうなん', meaning: 'ยืดหยุ่น, ปรับตัวง่าย', category: 'vocab', level: 'N2', example: '変化に柔軟に対応できる人が求められる。', exampleThai: 'ต้องการคนที่สามารถปรับตัวรับความเปลี่ยนแปลงได้อย่างยืดหยุ่น', mastery: 0, missCount: 0 },
+      { id: 's2_v9', kanji: '効率', reading: 'こうりつ', meaning: 'ประสิทธิภาพ', category: 'vocab', level: 'N2', example: 'AIを使って仕事の効率を上げる。', exampleThai: 'ใช้ AI เพื่อเพิ่มประสิทธิภาพในการทำงาน', mastery: 0, missCount: 0 },
+      { id: 's2_v10', kanji: '根拠', reading: 'こんきょ', meaning: 'หลักฐาน, เหตุผลอ้างอิง', category: 'vocab', level: 'N2', example: '根拠のない噂を信じてはいけない。', exampleThai: 'ห้ามเชื่อข่าวลือที่ไม่มีหลักฐานอ้างอิง', mastery: 0, missCount: 0 },
+      { id: 's2_v11', kanji: '克服', reading: 'こくふく', meaning: 'การเอาชนะ(จุดอ่อน/อุปสรรค)', category: 'vocab', level: 'N2', example: '苦手な漢字を克服してN2に合格したい。', exampleThai: 'อยากเอาชนะคันจิที่ไม่ถนัดแล้วสอบผ่าน N2', mastery: 0, missCount: 0 },
+      { id: 's2_v12', kanji: '貢献', reading: 'こうけん', meaning: 'การมีส่วนร่วม, ทำประโยชน์', category: 'vocab', level: 'N2', example: '地域社会の発展に貢献する。', exampleThai: 'มีส่วนร่วมในการพัฒนาสังคมท้องถิ่น', mastery: 0, missCount: 0 },
+
+      // 10 Verbs
+      { id: 's2_vb1', kanji: '促す', reading: 'うながす', meaning: 'กระตุ้น, เร่งเร้า', category: 'verb', level: 'N2', example: '参加者に早めの申し込みを促す。', exampleThai: 'กระตุ้นให้ผู้เข้าร่วมรีบสมัครแต่เนิ่นๆ', mastery: 0, missCount: 0 },
+      { id: 's2_vb2', kanji: '怠る', reading: 'おこたる', meaning: 'ละเลย, ขี้เกียจทำหน้าที่', category: 'verb', level: 'N2', example: '毎日の練習を怠るとすぐ忘れる。', exampleThai: 'ถ้าละเลยการฝึกฝนทุกวันก็จะลืมทันที', mastery: 0, missCount: 0 },
+      { id: 's2_vb3', kanji: '備える', reading: 'そなえる', meaning: 'เตรียมพร้อมรับมือ', category: 'verb', level: 'N2', example: '地震に備えて水と食料を用意する。', exampleThai: 'เตรียมน้ำและอาหารไว้รับมือแผ่นดินไหว', mastery: 0, missCount: 0 },
+      { id: 's2_vb4', kanji: '掲げる', reading: 'かかげる', meaning: 'ตั้งเป้าหมาย, ชูขึ้น', category: 'verb', level: 'N2', example: '高い目標を掲げて挑戦する。', exampleThai: 'ตั้งเป้าหมายให้สูงแล้วลองท้าทายดู', mastery: 0, missCount: 0 },
+      { id: 's2_vb5', kanji: '陥る', reading: 'おちいる', meaning: 'ตกอยู่ใน(สภาพแย่/วิกฤต)', category: 'verb', level: 'N2', example: '会社が経営危機に陥った。', exampleThai: 'บริษัทตกอยู่ในวิกฤตการบริหาร', mastery: 0, missCount: 0 },
+      { id: 's2_vb6', kanji: '抱える', reading: 'かかえる', meaning: 'แบกรับ(ปัญหา), อุ้มไว้', category: 'verb', level: 'N2', example: '多くの企業がこの問題を抱えている。', exampleThai: 'หลายบริษัทกำลังแบกรับปัญหานี้อยู่', mastery: 0, missCount: 0 },
+      { id: 's2_vb7', kanji: '見直す', reading: 'みなおす', meaning: 'ทบทวนใหม่, มองใหม่ในแง่ดี', category: 'verb', level: 'N2', example: '生活習慣を見直すことにした。', exampleThai: 'ตัดสินใจทบทวนพฤติกรรมการใช้ชีวิตใหม่', mastery: 0, missCount: 0 },
+      { id: 's2_vb8', kanji: '取り組む', reading: 'とりくむ', meaning: 'ทุ่มเทลงมือทำอย่างจริงจัง', category: 'verb', level: 'N2', example: '環境問題に真剣に取り組む。', exampleThai: 'ลงมือแก้ปัญหาสิ่งแวดล้อมอย่างจริงจัง', mastery: 0, missCount: 0 },
+      { id: 's2_vb9', kanji: '上回る', reading: 'うわまわる', meaning: 'สูงกว่า, มากกว่าที่คาด', category: 'verb', level: 'N2', example: '売上が予想を大きく上回った。', exampleThai: 'ยอดขายสูงกว่าที่คาดการณ์ไว้มาก', mastery: 0, missCount: 0 },
+      { id: 's2_vb10', kanji: '下回る', reading: 'したまわる', meaning: 'ต่ำกว่า, น้อยกว่าเกณฑ์', category: 'verb', level: 'N2', example: '今年の気温は平年を下回っている。', exampleThai: 'อุณหภูมิปีนี้ต่ำกว่าค่าเฉลี่ยปกติ', mastery: 0, missCount: 0 },
+
+      // 8 Grammar
+      { id: 's2_g1', kanji: '～に基づいて', reading: '～にもとづいて', meaning: 'อ้างอิงจาก..., บนพื้นฐานของ...', category: 'grammar', level: 'N2', example: '事実に基づいて記事を書く。', exampleThai: 'เขียนบทความโดยอ้างอิงจากข้อเท็จจริง', mastery: 0, missCount: 0 },
+      { id: 's2_g2', kanji: '～にもかかわらず', reading: '～にもかかわらず', meaning: 'ทั้งๆ ที่...', category: 'grammar', level: 'N2', example: '雨にもかかわらず、多くの人が集まった。', exampleThai: 'ทั้งๆ ที่ฝนตก แต่คนก็มารวมตัวกันมากมาย', mastery: 0, missCount: 0 },
+      { id: 's2_g3', kanji: '～にあたって', reading: '～にあたって', meaning: 'ในโอกาสที่จะ..., ก่อนที่จะ...', category: 'grammar', level: 'N2', example: '留学するにあたって、準備を始めた。', exampleThai: 'ในโอกาสที่จะไปเรียนต่อ จึงเริ่มเตรียมตัว', mastery: 0, missCount: 0 },
+      { id: 's2_g4', kanji: '～をめぐって', reading: '～をめぐって', meaning: 'เกี่ยวกับเรื่อง...(มักมีการถกเถียง)', category: 'grammar', level: 'N2', example: '新しい法律をめぐって議論が続いている。', exampleThai: 'การถกเถียงเกี่ยวกับกฎหมายใหม่ยังคงดำเนินต่อไป', mastery: 0, missCount: 0 },
+      { id: 's2_g5', kanji: '～に限らず', reading: '～にかぎらず', meaning: 'ไม่จำกัดแค่...เท่านั้น', category: 'grammar', level: 'N2', example: 'このアニメは子供に限らず大人にも人気だ。', exampleThai: 'อนิเมะเรื่องนี้ไม่ได้ฮิตแค่เด็ก แต่ผู้ใหญ่ก็ชอบด้วย', mastery: 0, missCount: 0 },
+      { id: 's2_g6', kanji: '～ものの', reading: '～ものの', meaning: 'ถึงแม้ว่า...ก็จริง (แต่...)', category: 'grammar', level: 'N2', example: '本を買ったものの、まだ読んでいない。', exampleThai: 'ซื้อหนังสือมาแล้วก็จริง แต่ยังไม่ได้อ่านเลย', mastery: 0, missCount: 0 },
+      { id: 's2_g7', kanji: '～わけにはいかない', reading: '～わけにはいかない', meaning: 'ไม่สามารถทำ...ได้ (ด้วยเหตุผลทางสังคม)', category: 'grammar', level: 'N2', example: '大事な会議なので休むわけにはいかない。', exampleThai: 'เพราะเป็นการประชุมสำคัญ จึงไม่สามารถลาหยุดได้', mastery: 0, missCount: 0 },
+      { id: 's2_g8', kanji: '～ことから', reading: '～ことから', meaning: 'จากสาเหตุที่ว่า..., เนื่องจาก...', category: 'grammar', level: 'N2', example: '見た目が似ていることから、双子と間違われる。', exampleThai: 'เนื่องจากหน้าตาคล้ายกัน เลยโดนเข้าใจผิดว่าเป็นแฝด', mastery: 0, missCount: 0 }
     ];
 
     const CAT_LABELS = { vocab: 'คำศัพท์ทั่วไป', verb: 'คำกิริยา', grammar: 'ไวยากรณ์' };
@@ -326,7 +408,7 @@
     }
 
     /*************************************************************************
-     * 2. STATE & PERSISTENCE
+     * 2. STATE & PERSISTENCE (Auto-merges new words without losing progress)
      *************************************************************************/
     let state = {
       cards: [],
@@ -342,46 +424,54 @@
       lastActiveDate: getTodayStr(),
       displayMode: 'kanjiOnly',
       category: 'all',
-      muted: false
+      muted: false,
+      gameMode: 'swipe' // 'swipe' or 'match'
     };
 
     let activeQueue = [];
     let currentCard = null;
     let isFlipped = false;
     let rightSwipeStreakForCounter = 0;
-    let nextCounterTrigger = 2 + Math.floor(Math.random() * 2); // 2 or 3
+    let nextCounterTrigger = 2 + Math.floor(Math.random() * 2);
     let counterTimer = null;
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          state = { ...state, ...parsed };
-        }
+        if (raw) state = { ...state, ...JSON.parse(raw) };
       } catch (e) {}
 
       if (!state.cards || state.cards.length === 0) {
         state.cards = JSON.parse(JSON.stringify(STARTER_DECK));
+      } else {
+        // Merge any newly added built-in words seamlessly
+        let newAdded = 0;
+        STARTER_DECK.forEach(item => {
+          if (!state.cards.some(c => c.kanji === item.kanji)) {
+            state.cards.push(JSON.parse(JSON.stringify(item)));
+            newAdded++;
+          }
+        });
+        if (newAdded > 0) {
+          setTimeout(() => showToast(`📚 อัปเดตคำศัพท์ใหม่ +${newAdded} คำแล้ว!`, 'success'), 500);
+        }
       }
 
-      // Check daily streak & boss heal
       const today = getTodayStr();
       if (state.lastActiveDate !== today) {
         const diffDays = Math.round((new Date(today) - new Date(state.lastActiveDate)) / (1000 * 60 * 60 * 24));
-        if (diffDays === 1) {
-          state.streak += 1;
-        } else if (diffDays > 1) {
+        if (diffDays === 1) state.streak += 1;
+        else if (diffDays > 1) {
           state.streak = 1;
           const heal = Math.min(state.bossMaxHp - state.bossHp, diffDays * 30);
           if (heal > 0) {
             state.bossHp += heal;
-            setTimeout(() => showToast(`😈 หายไป ${diffDays} วัน บอสแอบฮีลเลือด +${heal} HP!`, 'error'), 600);
+            setTimeout(() => showToast(`😈 หายไป ${diffDays} วัน บอสแอบฮีล +${heal} HP!`, 'error'), 800);
           }
         }
         state.lastActiveDate = today;
-        saveState();
       }
+      saveState();
     }
 
     function saveState() {
@@ -401,14 +491,13 @@
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        osc.connect(gain); gain.connect(audioCtx.destination);
         const now = audioCtx.currentTime;
 
         if (type === 'hit') {
           osc.type = 'triangle';
-          osc.frequency.setValueAtTime(320, now);
-          osc.frequency.exponentialRampToValueAtTime(120, now + 0.12);
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.12);
           gain.gain.setValueAtTime(0.2, now);
           gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
           osc.start(now); osc.stop(now + 0.12);
@@ -442,7 +531,7 @@
     }
 
     function speakJapanese(text) {
-      if (!('speechSynthesis' in window) || !text) return;
+      if (state.muted || !('speechSynthesis' in window) || !text) return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text.replace(/～/g, ''));
       u.lang = 'ja-JP';
@@ -478,20 +567,14 @@
     }
 
     /*************************************************************************
-     * 4. QUEUE & COMBAT ENGINE
+     * 4. SHARED COMBAT & HUD
      *************************************************************************/
-    function buildQueue() {
-      const filtered = state.cards.filter(c => {
+    function getFilteredCards() {
+      return state.cards.filter(c => {
         if (state.category === 'all') return true;
         if (state.category === 'hard') return (c.missCount || 0) >= 2;
         return c.category === state.category;
       });
-      filtered.sort((a, b) => {
-        const scoreA = (a.mastery * 2) - (a.missCount * 2) + Math.random() * 1.2;
-        const scoreB = (b.mastery * 2) - (b.missCount * 2) + Math.random() * 1.2;
-        return scoreA - scoreB;
-      });
-      activeQueue = filtered.map(c => c.id);
     }
 
     function addXp(amount) {
@@ -503,16 +586,12 @@
       }
     }
 
-    function dealDamageToBoss(amount, isCrit = false) {
+    function dealDamageToBoss(amount, isCrit = false, xpGain = null) {
       state.bossHp = Math.max(0, state.bossHp - amount);
-      addXp(isCrit ? 25 : 10);
+      addXp(xpGain !== null ? xpGain : (isCrit ? 25 : 10));
       const bossHud = document.getElementById('bossHud');
       triggerShake(bossHud);
-      spawnFloatingText(
-        isCrit ? `CRIT -${amount}!` : `-${amount}`,
-        isCrit ? 'text-amber-300' : 'text-emerald-400',
-        bossHud
-      );
+      spawnFloatingText(isCrit ? `CRIT -${amount}!` : `-${amount}`, isCrit ? 'text-amber-300' : 'text-emerald-400', bossHud);
       playSfx(isCrit ? 'crit' : 'hit');
 
       if (state.bossHp <= 0) {
@@ -547,9 +626,66 @@
       renderHud();
     }
 
+    function renderHud() {
+      const boss = BOSS_ROSTER[(state.bossLevel - 1) % BOSS_ROSTER.length];
+      document.getElementById('bossEmoji').textContent = boss.emoji;
+      document.getElementById('bossLvBadge').textContent = `BOSS Lv.${state.bossLevel}`;
+      document.getElementById('bossName').textContent = boss.name;
+      document.getElementById('bossHpText').textContent = `${state.bossHp} / ${state.bossMaxHp}`;
+      document.getElementById('bossHpBar').style.width = `${(state.bossHp / state.bossMaxHp) * 100}%`;
+      document.getElementById('playerHpText').textContent = `❤️ ${state.playerHp}/${state.playerMaxHp}`;
+      document.getElementById('playerHpBar').style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
+      document.getElementById('streakCount').textContent = state.streak;
+      document.getElementById('defeatedCount').textContent = state.defeatedBosses;
+      document.getElementById('playerLvText').textContent = `Lv.${state.playerLevel || 1}`;
+      document.getElementById('xpCountText').textContent = state.xp || 0;
+      document.getElementById('muteIcon').textContent = state.muted ? '🔇' : '🔊';
+      document.getElementById('totalWordsCount').textContent = state.cards.length;
+      document.getElementById('hardCountText').textContent = state.cards.filter(c => (c.missCount || 0) >= 2).length;
+    }
+
+    /*************************************************************************
+     * 5. MODE 1: SWIPE FLASHCARD ENGINE
+     *************************************************************************/
+    function buildQueue() {
+      const filtered = getFilteredCards();
+      filtered.sort((a, b) => ((a.mastery * 2) - (a.missCount * 2) + Math.random() * 1.2) - ((b.mastery * 2) - (b.missCount * 2) + Math.random() * 1.2));
+      activeQueue = filtered.map(c => c.id);
+    }
+
+    function advanceCard() {
+      isFlipped = false;
+      document.getElementById('cardInner').classList.remove('is-flipped');
+      if (activeQueue.length === 0) buildQueue();
+      const nextId = activeQueue.shift();
+      currentCard = state.cards.find(c => c.id === nextId) || null;
+      renderCard();
+      renderHud();
+    }
+
+    function renderCard() {
+      const wrapper = document.getElementById('cardWrapper');
+      const empty = document.getElementById('emptyState');
+      if (!currentCard) {
+        wrapper.classList.add('hidden'); empty.classList.remove('hidden'); return;
+      }
+      wrapper.classList.remove('hidden'); empty.classList.add('hidden');
+      document.getElementById('cardLevel').textContent = currentCard.level || 'N2';
+      document.getElementById('cardCategory').textContent = CAT_LABELS[currentCard.category] || 'คำศัพท์';
+      document.getElementById('cardHardBadge').classList.toggle('hidden', (currentCard.missCount || 0) < 2);
+      document.getElementById('cardKanji').textContent = currentCard.kanji;
+      const readingFront = document.getElementById('cardReadingFront');
+      readingFront.textContent = currentCard.reading;
+      readingFront.classList.toggle('hidden', state.displayMode === 'kanjiOnly');
+      document.getElementById('cardKanjiBack').textContent = currentCard.kanji;
+      document.getElementById('cardReadingBack').textContent = currentCard.reading;
+      document.getElementById('cardMeaning').textContent = currentCard.meaning;
+      document.getElementById('cardExample').textContent = currentCard.example || '';
+      document.getElementById('cardExampleThai').textContent = currentCard.exampleThai || '';
+    }
+
     function handleSwipe(direction) {
       if (!currentCard) return;
-
       if (direction === 'right') {
         rightSwipeStreakForCounter += 1;
         if (rightSwipeStreakForCounter >= nextCounterTrigger && state.cards.length >= 4) {
@@ -566,27 +702,17 @@
         currentCard.missCount = (currentCard.missCount || 0) + 1;
         currentCard.mastery = Math.max(0, (currentCard.mastery || 0) - 1);
         dealDamageToPlayer(5);
-        // Re-insert into queue 2-3 cards later
-        const insertPos = Math.min(activeQueue.length, 2 + Math.floor(Math.random() * 2));
-        activeQueue.splice(insertPos, 0, currentCard.id);
+        activeQueue.splice(Math.min(activeQueue.length, 2 + Math.floor(Math.random() * 2)), 0, currentCard.id);
         advanceCard();
       }
     }
 
     function openSurpriseCounter(card) {
       const modal = document.getElementById('counterModal');
-      const qEl = document.getElementById('counterQuestion');
-      const choicesEl = document.getElementById('counterChoices');
-      const timerText = document.getElementById('counterTimerText');
-      const timerBar = document.getElementById('counterTimerBar');
-
-      qEl.textContent = card.kanji;
-      const distractors = state.cards
-        .filter(c => c.id !== card.id)
-        .sort(() => Math.random() - 0.5)
-        .slice(0, 3);
+      document.getElementById('counterQuestion').textContent = card.kanji;
+      const distractors = state.cards.filter(c => c.id !== card.id).sort(() => Math.random() - 0.5).slice(0, 3);
       const options = [card, ...distractors].sort(() => Math.random() - 0.5);
-
+      const choicesEl = document.getElementById('counterChoices');
       choicesEl.innerHTML = '';
       let answered = false;
 
@@ -595,7 +721,6 @@
         answered = true;
         clearInterval(counterTimer);
         modal.classList.add('hidden');
-
         if (correct) {
           card.mastery = (card.mastery || 0) + 2;
           dealDamageToBoss(30, true);
@@ -607,14 +732,12 @@
           activeQueue.splice(Math.min(activeQueue.length, 2), 0, card.id);
           showToast(`💥 โป๊ะแตก! เฉลย: ${card.meaning}`, 'error');
         }
-        saveState();
-        renderHud();
-        advanceCard();
+        saveState(); renderHud(); advanceCard();
       }
 
       options.forEach(opt => {
         const btn = document.createElement('button');
-        btn.className = 'w-full text-left px-4 py-3 rounded-2xl bg-slate-800 hover:bg-indigo-600/40 border border-slate-700 text-sm font-medium text-white transition active:scale-98';
+        btn.className = 'w-full text-left px-4 py-3 rounded-2xl bg-slate-800 hover:bg-indigo-600/40 border border-slate-700 text-sm font-medium text-white transition';
         btn.textContent = opt.meaning;
         btn.onclick = () => finishCounter(opt.id === card.id);
         choicesEl.appendChild(btn);
@@ -622,145 +745,327 @@
 
       modal.classList.remove('hidden');
       let timeLeft = 5000;
-      const step = 100;
-      timerText.textContent = '5.0s';
-      timerBar.style.width = '100%';
-
+      const timerText = document.getElementById('counterTimerText');
+      const timerBar = document.getElementById('counterTimerBar');
+      timerText.textContent = '5.0s'; timerBar.style.width = '100%';
       clearInterval(counterTimer);
       counterTimer = setInterval(() => {
-        timeLeft -= step;
+        timeLeft -= 100;
         timerText.textContent = `${Math.max(0, timeLeft / 1000).toFixed(1)}s`;
         timerBar.style.width = `${Math.max(0, (timeLeft / 5000) * 100)}%`;
         if (timeLeft <= 0) finishCounter(false);
-      }, step);
-    }
-
-    function advanceCard() {
-      isFlipped = false;
-      document.getElementById('cardInner').classList.remove('is-flipped');
-      if (activeQueue.length === 0) buildQueue();
-
-      const nextId = activeQueue.shift();
-      currentCard = state.cards.find(c => c.id === nextId) || null;
-      renderCard();
-      renderHud();
+      }, 100);
     }
 
     /*************************************************************************
-     * 5. RENDERING
+     * 6. MODE 2: ONET TILE-MATCHING ENGINE (4x4 = 8 Pairs, Max 2 Turns)
      *************************************************************************/
-    function renderHud() {
-      const boss = BOSS_ROSTER[(state.bossLevel - 1) % BOSS_ROSTER.length];
-      document.getElementById('bossEmoji').textContent = boss.emoji;
-      document.getElementById('bossLvBadge').textContent = `BOSS Lv.${state.bossLevel}`;
-      document.getElementById('bossName').textContent = boss.name;
-      document.getElementById('bossHpText').textContent = `${state.bossHp} / ${state.bossMaxHp}`;
-      document.getElementById('bossHpBar').style.width = `${(state.bossHp / state.bossMaxHp) * 100}%`;
+    const ROWS = 4, COLS = 4;
+    // Grid has 1-cell empty border around it => (ROWS+2) x (COLS+2)
+    let onetGridData = [];
+    let selectedTile = null;
+    let pairsRemaining = 0;
 
-      document.getElementById('playerHpText').textContent = `❤️ ${state.playerHp}/${state.playerMaxHp}`;
-      document.getElementById('playerHpBar').style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
+    function initOnetBoard() {
+      selectedTile = null;
+      clearOnetSvg();
+      let pool = getFilteredCards();
+      if (pool.length < 8) pool = state.cards; // fallback to all words if category has < 8
+      const chosen = [...pool].sort(() => Math.random() - 0.5).slice(0, 8);
 
-      document.getElementById('streakCount').textContent = state.streak;
-      document.getElementById('defeatedCount').textContent = state.defeatedBosses;
-      document.getElementById('playerLvText').textContent = `Lv.${state.playerLevel || 1}`;
-      document.getElementById('xpCountText').textContent = state.xp || 0;
-      document.getElementById('muteIcon').textContent = state.muted ? '🔇' : '🔊';
+      const tiles = [];
+      chosen.forEach(card => {
+        tiles.push({ pairId: card.id, type: 'jp', kanji: card.kanji, reading: card.reading, card });
+        tiles.push({ pairId: card.id, type: 'th', meaning: card.meaning, card });
+      });
+      tiles.sort(() => Math.random() - 0.5);
 
-      const hardCount = state.cards.filter(c => (c.missCount || 0) >= 2).length;
-      document.getElementById('hardCountText').textContent = hardCount;
+      // Build padded matrix [0..ROWS+1][0..COLS+1]
+      onetGridData = Array.from({ length: ROWS + 2 }, () => Array(COLS + 2).fill(null));
+      let idx = 0;
+      for (let r = 1; r <= ROWS; r++) {
+        for (let c = 1; c <= COLS; c++) {
+          onetGridData[r][c] = tiles[idx++];
+        }
+      }
+      pairsRemaining = chosen.length;
+      ensureSolvableOrShuffle(false);
+      renderOnetBoard();
     }
 
-    function renderCard() {
-      const wrapper = document.getElementById('cardWrapper');
-      const empty = document.getElementById('emptyState');
+    // BFS Pathfinding with max 2 turns (classic Onet / Pikachu Connect rule)
+    function findOnetPath(r1, c1, r2, c2) {
+      if (r1 === r2 && c1 === c2) return null;
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      // visited[r][c][dir] = min turns
+      const visited = Array.from({ length: ROWS + 2 }, () =>
+        Array.from({ length: COLS + 2 }, () => [9, 9, 9, 9])
+      );
+      const queue = [];
 
-      if (!currentCard) {
-        wrapper.classList.add('hidden');
-        empty.classList.remove('hidden');
+      for (let d = 0; d < 4; d++) {
+        const nr = r1 + dirs[d][0], nc = c1 + dirs[d][1];
+        if (nr < 0 || nr > ROWS + 1 || nc < 0 || nc > COLS + 1) continue;
+        if (nr === r2 && nc === c2) return [[r1, c1], [r2, c2]];
+        if (!onetGridData[nr][nc]) {
+          visited[nr][nc][d] = 0;
+          queue.push({ r: nr, c: nc, dir: d, turns: 0, path: [[r1, c1], [nr, nc]] });
+        }
+      }
+
+      while (queue.length > 0) {
+        const curr = queue.shift();
+        for (let d = 0; d < 4; d++) {
+          const nextTurns = curr.dir === d ? curr.turns : curr.turns + 1;
+          if (nextTurns > 2) continue;
+          const nr = curr.r + dirs[d][0], nc = curr.c + dirs[d][1];
+          if (nr < 0 || nr > ROWS + 1 || nc < 0 || nc > COLS + 1) continue;
+          if (nr === r2 && nc === c2) return [...curr.path, [r2, c2]];
+          if (!onetGridData[nr][nc] && visited[nr][nc][d] > nextTurns) {
+            visited[nr][nc][d] = nextTurns;
+            queue.push({ r: nr, c: nc, dir: d, turns: nextTurns, path: [...curr.path, [nr, nc]] });
+          }
+        }
+      }
+      return null;
+    }
+
+    function findAnyAvailablePair() {
+      const active = [];
+      for (let r = 1; r <= ROWS; r++) {
+        for (let c = 1; c <= COLS; c++) {
+          if (onetGridData[r][c]) active.push({ r, c, tile: onetGridData[r][c] });
+        }
+      }
+      for (let i = 0; i < active.length; i++) {
+        for (let j = i + 1; j < active.length; j++) {
+          if (active[i].tile.pairId === active[j].tile.pairId && active[i].tile.type !== active[j].tile.type) {
+            const path = findOnetPath(active[i].r, active[i].c, active[j].r, active[j].c);
+            if (path) return { a: active[i], b: active[j], path };
+          }
+        }
+      }
+      return null;
+    }
+
+    function shuffleOnetBoard(notify = true) {
+      const remaining = [];
+      for (let r = 1; r <= ROWS; r++) {
+        for (let c = 1; c <= COLS; c++) {
+          if (onetGridData[r][c]) remaining.push(onetGridData[r][c]);
+        }
+      }
+      remaining.sort(() => Math.random() - 0.5);
+      let idx = 0;
+      for (let r = 1; r <= ROWS; r++) {
+        for (let c = 1; c <= COLS; c++) {
+          if (onetGridData[r][c]) onetGridData[r][c] = remaining[idx++];
+        }
+      }
+      selectedTile = null;
+      renderOnetBoard();
+      if (notify) showToast('🔀 สลับตำแหน่งกระดานแล้ว!', 'info');
+    }
+
+    function ensureSolvableOrShuffle(notify = true) {
+      let guard = 0;
+      while (pairsRemaining > 0 && !findAnyAvailablePair() && guard < 15) {
+        shuffleOnetBoard(false);
+        guard++;
+      }
+      if (guard > 0 && notify) showToast('🔀 ไม่มีทางเดิน ระบบสลับช่องให้อัตโนมัติ!', 'info');
+    }
+
+    function clearOnetSvg() {
+      document.getElementById('onetSvg').innerHTML = '';
+    }
+
+    function drawOnetPath(path) {
+      const svg = document.getElementById('onetSvg');
+      const gridEl = document.getElementById('onetGrid');
+      const rect = gridEl.getBoundingClientRect();
+      const cellW = rect.width / COLS;
+      const cellH = rect.height / ROWS;
+
+      const points = path.map(([r, c]) => {
+        const x = Math.max(4, Math.min(rect.width - 4, (c - 0.5) * cellW));
+        const y = Math.max(4, Math.min(rect.height - 4, (r - 0.5) * cellH));
+        return `${x},${y}`;
+      }).join(' ');
+
+      svg.innerHTML = `<polyline points="${points}" fill="none" stroke="#34d399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 6px #34d399);" />`;
+      setTimeout(clearOnetSvg, 350);
+    }
+
+    function renderOnetBoard() {
+      const gridEl = document.getElementById('onetGrid');
+      document.getElementById('matchPairsLeft').textContent = pairsRemaining;
+      gridEl.innerHTML = '';
+
+      for (let r = 1; r <= ROWS; r++) {
+        for (let c = 1; c <= COLS; c++) {
+          const tile = onetGridData[r][c];
+          const btn = document.createElement('button');
+          btn.dataset.r = r;
+          btn.dataset.c = c;
+
+          if (!tile) {
+            btn.className = 'onet-tile cleared h-[76px] rounded-2xl';
+            gridEl.appendChild(btn);
+            continue;
+          }
+
+          const isSelected = selectedTile && selectedTile.r === r && selectedTile.c === c;
+          if (tile.type === 'jp') {
+            btn.className = `onet-tile h-[76px] p-1.5 rounded-2xl bg-gradient-to-br from-indigo-900/90 to-slate-800 border-2 border-indigo-500/40 flex flex-col items-center justify-center text-center shadow-md ${isSelected ? 'selected' : ''}`;
+            const readingHtml = state.displayMode === 'kanjiReading'
+              ? `<span class="jp-font text-[10px] text-amber-300 leading-tight mt-0.5 truncate max-w-full">${tile.reading}</span>`
+              : '';
+            btn.innerHTML = `<span class="jp-font text-sm sm:text-base font-black text-white leading-tight break-words">${tile.kanji}</span>${readingHtml}`;
+          } else {
+            btn.className = `onet-tile h-[76px] p-1.5 rounded-2xl bg-gradient-to-br from-emerald-950/90 to-slate-800 border-2 border-emerald-500/40 flex items-center justify-center text-center shadow-md ${isSelected ? 'selected' : ''}`;
+            btn.innerHTML = `<span class="text-[11px] font-semibold text-emerald-100 leading-snug line-clamp-3">${tile.meaning}</span>`;
+          }
+
+          btn.onclick = () => onOnetTileClick(r, c);
+          gridEl.appendChild(btn);
+        }
+      }
+    }
+
+    function onOnetTileClick(r, c) {
+      const tile = onetGridData[r][c];
+      if (!tile) return;
+      if (tile.type === 'jp') speakJapanese(tile.reading || tile.kanji);
+
+      if (!selectedTile) {
+        selectedTile = { r, c, tile };
+        renderOnetBoard();
         return;
       }
 
-      wrapper.classList.remove('hidden');
-      empty.classList.add('hidden');
+      if (selectedTile.r === r && selectedTile.c === c) {
+        selectedTile = null;
+        renderOnetBoard();
+        return;
+      }
 
-      document.getElementById('cardLevel').textContent = currentCard.level || 'N2';
-      document.getElementById('cardCategory').textContent = CAT_LABELS[currentCard.category] || 'คำศัพท์';
-      document.getElementById('cardHardBadge').classList.toggle('hidden', (currentCard.missCount || 0) < 2);
+      // Check match
+      if (selectedTile.tile.pairId === tile.pairId && selectedTile.tile.type !== tile.type) {
+        const path = findOnetPath(selectedTile.r, selectedTile.c, r, c);
+        if (path) {
+          drawOnetPath(path);
+          onetGridData[selectedTile.r][selectedTile.c] = null;
+          onetGridData[r][c] = null;
+          tile.card.mastery = (tile.card.mastery || 0) + 1;
+          selectedTile = null;
+          pairsRemaining -= 1;
 
-      document.getElementById('cardKanji').textContent = currentCard.kanji;
-      const readingFront = document.getElementById('cardReadingFront');
-      readingFront.textContent = currentCard.reading;
-      readingFront.classList.toggle('hidden', state.displayMode === 'kanjiOnly');
-
-      document.getElementById('cardKanjiBack').textContent = currentCard.kanji;
-      document.getElementById('cardReadingBack').textContent = currentCard.reading;
-      document.getElementById('cardMeaning').textContent = currentCard.meaning;
-      document.getElementById('cardExample').textContent = currentCard.example || '';
-      document.getElementById('cardExampleThai').textContent = currentCard.exampleThai || '';
+          if (pairsRemaining === 0) {
+            dealDamageToBoss(50, true, 30);
+            showToast('🎉 เคลียร์กระดานสำเร็จ! โบนัส -50 HP (+30 XP)', 'success');
+            renderOnetBoard();
+            setTimeout(initOnetBoard, 900);
+          } else {
+            dealDamageToBoss(10, false, 8);
+            ensureSolvableOrShuffle(true);
+            renderOnetBoard();
+          }
+          return;
+        } else {
+          showToast('🚧 เส้นเชื่อมถูกขวาง! (เลี้ยวได้สูงสุด 2 มุม)', 'info');
+          selectedTile = { r, c, tile };
+          renderOnetBoard();
+          return;
+        }
+      } else {
+        // Wrong pair
+        tile.card.missCount = (tile.card.missCount || 0) + 1;
+        dealDamageToPlayer(5);
+        showToast('❌ จับคู่ผิด! โดนบอสสวน -5 HP', 'error');
+        selectedTile = null;
+        renderOnetBoard();
+      }
     }
 
+    document.getElementById('btnMatchHint').onclick = () => {
+      const found = findAnyAvailablePair();
+      if (!found) { shuffleOnetBoard(true); return; }
+      renderOnetBoard();
+      const gridEl = document.getElementById('onetGrid');
+      const elA = gridEl.querySelector(`[data-r="${found.a.r}"][data-c="${found.a.c}"]`);
+      const elB = gridEl.querySelector(`[data-r="${found.b.r}"][data-c="${found.b.c}"]`);
+      if (elA) elA.classList.add('hinted');
+      if (elB) elB.classList.add('hinted');
+    };
+    document.getElementById('btnMatchShuffle').onclick = () => shuffleOnetBoard(true);
+    document.getElementById('btnMatchNewBoard').onclick = () => initOnetBoard();
+
     /*************************************************************************
-     * 6. INTERACTIONS (SWIPE, FLIP, FILTERS, IMPORT)
+     * 7. INTERACTIONS & MODE SWITCHING
      *************************************************************************/
+    function switchGameMode(mode) {
+      state.gameMode = mode;
+      const swipeBtn = document.getElementById('tabSwipeMode');
+      const matchBtn = document.getElementById('tabMatchMode');
+      const swipeContainer = document.getElementById('swipeModeContainer');
+      const matchContainer = document.getElementById('matchModeContainer');
+
+      if (mode === 'swipe') {
+        swipeBtn.className = 'py-1.5 rounded-xl text-xs font-bold transition bg-rose-600 text-white shadow-sm';
+        matchBtn.className = 'py-1.5 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white';
+        swipeContainer.classList.remove('hidden'); swipeContainer.classList.add('flex');
+        matchContainer.classList.add('hidden'); matchContainer.classList.remove('flex');
+      } else {
+        matchBtn.className = 'py-1.5 rounded-xl text-xs font-bold transition bg-emerald-600 text-white shadow-sm';
+        swipeBtn.className = 'py-1.5 rounded-xl text-xs font-bold transition text-slate-400 hover:text-white';
+        matchContainer.classList.remove('hidden'); matchContainer.classList.add('flex');
+        swipeContainer.classList.add('hidden'); swipeContainer.classList.remove('flex');
+        initOnetBoard();
+      }
+      saveState();
+    }
+
+    document.getElementById('tabSwipeMode').onclick = () => switchGameMode('swipe');
+    document.getElementById('tabMatchMode').onclick = () => switchGameMode('match');
+
+    // Swipe Drag Gestures
     const cardWrapper = document.getElementById('cardWrapper');
     const cardInner = document.getElementById('cardInner');
     const badgeRight = document.getElementById('badgeRight');
     const badgeLeft = document.getElementById('badgeLeft');
-
     let startX = 0, currentX = 0, isDragging = false, moved = false;
 
-    function onDragStart(clientX) {
-      startX = clientX;
-      currentX = 0;
-      isDragging = true;
-      moved = false;
+    cardWrapper.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      startX = e.clientX; currentX = 0; isDragging = true; moved = false;
       cardWrapper.style.transition = 'none';
-    }
-
-    function onDragMove(clientX) {
+    });
+    window.addEventListener('pointermove', e => {
       if (!isDragging) return;
-      currentX = clientX - startX;
+      currentX = e.clientX - startX;
       if (Math.abs(currentX) > 6) moved = true;
-      const rotate = currentX * 0.06;
-      cardWrapper.style.transform = `translateX(${currentX}px) rotate(${rotate}deg)`;
+      cardWrapper.style.transform = `translateX(${currentX}px) rotate(${currentX * 0.06}deg)`;
       badgeRight.style.opacity = currentX > 30 ? Math.min(1, (currentX - 30) / 70) : 0;
       badgeLeft.style.opacity = currentX < -30 ? Math.min(1, (-currentX - 30) / 70) : 0;
-    }
-
+    });
     function onDragEnd() {
       if (!isDragging) return;
       isDragging = false;
       cardWrapper.style.transition = 'transform 0.28s ease-out';
-      badgeRight.style.opacity = 0;
-      badgeLeft.style.opacity = 0;
-
+      badgeRight.style.opacity = 0; badgeLeft.style.opacity = 0;
       if (currentX > 95) {
         cardWrapper.style.transform = 'translateX(360px) rotate(20deg)';
-        setTimeout(() => {
-          cardWrapper.style.transition = 'none';
-          cardWrapper.style.transform = 'translateX(0) rotate(0)';
-          handleSwipe('right');
-        }, 200);
+        setTimeout(() => { cardWrapper.style.transition = 'none'; cardWrapper.style.transform = 'translateX(0)'; handleSwipe('right'); }, 200);
       } else if (currentX < -95) {
         cardWrapper.style.transform = 'translateX(-360px) rotate(-20deg)';
-        setTimeout(() => {
-          cardWrapper.style.transition = 'none';
-          cardWrapper.style.transform = 'translateX(0) rotate(0)';
-          handleSwipe('left');
-        }, 200);
+        setTimeout(() => { cardWrapper.style.transition = 'none'; cardWrapper.style.transform = 'translateX(0)'; handleSwipe('left'); }, 200);
       } else {
-        cardWrapper.style.transform = 'translateX(0) rotate(0)';
+        cardWrapper.style.transform = 'translateX(0)';
       }
     }
-
-    cardWrapper.addEventListener('pointerdown', e => {
-      if (e.target.closest('button')) return;
-      onDragStart(e.clientX);
-    });
-    window.addEventListener('pointermove', e => onDragMove(e.clientX));
     window.addEventListener('pointerup', onDragEnd);
     window.addEventListener('pointercancel', onDragEnd);
-
     cardWrapper.addEventListener('click', e => {
       if (e.target.closest('button') || moved) return;
       isFlipped = !isFlipped;
@@ -771,25 +1076,20 @@
     document.getElementById('btnSwipeRight').onclick = () => handleSwipe('right');
     document.getElementById('speakFrontBtn').onclick = () => currentCard && speakJapanese(currentCard.reading || currentCard.kanji);
     document.getElementById('speakBackBtn').onclick = () => currentCard && speakJapanese(currentCard.example || currentCard.reading);
+    document.getElementById('muteBtn').onclick = () => { state.muted = !state.muted; saveState(); renderHud(); };
 
-    document.getElementById('muteBtn').onclick = () => {
-      state.muted = !state.muted;
-      saveState();
-      renderHud();
-    };
-
-    // Category filters
+    // Category filter pills
     document.querySelectorAll('.cat-pill').forEach(btn => {
       btn.onclick = () => {
         state.category = btn.dataset.cat;
         document.querySelectorAll('.cat-pill').forEach(b => {
-          const active = b.dataset.cat === state.category;
-          b.className = active
+          b.className = b.dataset.cat === state.category
             ? 'cat-pill shrink-0 px-3 py-1 rounded-full text-xs font-bold transition bg-rose-600 text-white shadow-sm'
             : 'cat-pill shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-slate-800/90 text-slate-300 border border-slate-700/80';
         });
         buildQueue();
         advanceCard();
+        if (state.gameMode === 'match') initOnetBoard();
       };
     });
 
@@ -805,11 +1105,12 @@
         onlyBtn.className = 'px-2.5 py-1 rounded-lg transition text-slate-400';
       }
       renderCard();
+      if (state.gameMode === 'match') renderOnetBoard();
     }
     document.getElementById('modeKanjiOnly').onclick = () => { state.displayMode = 'kanjiOnly'; saveState(); updateModeButtons(); };
     document.getElementById('modeKanjiReading').onclick = () => { state.displayMode = 'kanjiReading'; saveState(); updateModeButtons(); };
 
-    // Import Modal
+    // Import JSON Modal
     const importModal = document.getElementById('importModal');
     const importTextarea = document.getElementById('importTextarea');
     document.getElementById('openImportBtn').onclick = () => { importTextarea.value = ''; importModal.classList.remove('hidden'); };
@@ -822,26 +1123,18 @@
         let added = 0;
         arr.forEach((item, idx) => {
           if (!item.kanji || !item.meaning) return;
-          const exists = state.cards.some(c => c.kanji === item.kanji);
-          if (!exists) {
+          if (!state.cards.some(c => c.kanji === item.kanji)) {
             state.cards.push({
               id: `imp_${Date.now()}_${idx}`,
-              kanji: item.kanji,
-              reading: item.reading || '',
-              meaning: item.meaning,
-              category: item.category || 'vocab',
-              level: item.level || 'N2',
-              example: item.example || '',
-              exampleThai: item.exampleThai || '',
-              mastery: 0,
-              missCount: 0
+              kanji: item.kanji, reading: item.reading || '', meaning: item.meaning,
+              category: item.category || 'vocab', level: item.level || 'N2',
+              example: item.example || '', exampleThai: item.exampleThai || '',
+              mastery: 0, missCount: 0
             });
             added++;
           }
         });
-        saveState();
-        buildQueue();
-        if (!currentCard) advanceCard();
+        saveState(); buildQueue(); if (!currentCard) advanceCard(); renderHud();
         importModal.classList.add('hidden');
         showToast(`✅ เพิ่มคำศัพท์ใหม่ ${added} คำเรียบร้อย!`, 'success');
       } catch (e) {
@@ -849,11 +1142,12 @@
       }
     };
 
-    // Init
+    // Init App
     loadState();
     updateModeButtons();
     buildQueue();
     advanceCard();
+    switchGameMode(state.gameMode || 'swipe');
   </script>
 </body>
 </html>
